@@ -6,6 +6,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { useAuth } from '@/lib/auth/authContext';
 import { getWardrobeImage } from '@/lib/wardrobe/imageHelper';
+import { WardrobeImage } from '@/components/ui/WardrobeImage';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -13,6 +14,7 @@ import {
   Plus,
   Compass,
   ShieldCheck,
+  Luggage,
   ArrowRight,
   CheckCircle2,
   RefreshCw,
@@ -157,10 +159,12 @@ export default function DashboardPage() {
                     className="group bg-white/5 hover:bg-white/10 border border-white/10 hover:border-amber-400/50 rounded-2xl p-3 backdrop-blur-md transition-all cursor-pointer flex flex-col items-center text-center"
                   >
                     <div className="w-full aspect-[4/5] rounded-xl overflow-hidden bg-stone-800 mb-2 relative">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <WardrobeImage
                         src={getWardrobeImage(item)}
                         alt={item.name}
+                        category={item.category}
+                        color={item.color}
+                        name={item.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold uppercase tracking-wider bg-black/60 text-stone-200 px-1.5 py-0.5 rounded backdrop-blur-xs">
@@ -214,7 +218,7 @@ export default function DashboardPage() {
               Quick Actions
             </h3>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <button
               onClick={() => setIsAddModalOpen(true)}
               className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-stone-200/80 hover:border-neutral-900 hover:shadow-xs transition-all text-left group"
@@ -237,7 +241,20 @@ export default function DashboardPage() {
               </div>
               <div>
                 <span className="text-sm font-semibold text-neutral-900 block">AI Stylist</span>
-                <span className="text-[11px] text-stone-400">Generate by occasion</span>
+                <span className="text-[11px] text-stone-400">Generate looks</span>
+              </div>
+            </Link>
+
+            <Link
+              href="/capsule"
+              className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-stone-200/80 hover:border-neutral-900 hover:shadow-xs transition-all text-left group"
+            >
+              <div className="w-10 h-10 rounded-xl bg-purple-50 group-hover:bg-purple-600 group-hover:text-white text-purple-700 flex items-center justify-center shrink-0 transition-colors">
+                <Luggage className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-sm font-semibold text-neutral-900 block">Travel Capsule</span>
+                <span className="text-[11px] text-stone-400">Packing list studio</span>
               </div>
             </Link>
 
@@ -250,13 +267,13 @@ export default function DashboardPage() {
               </div>
               <div>
                 <span className="text-sm font-semibold text-neutral-900 block">Audit Wardrobe</span>
-                <span className="text-[11px] text-stone-400">Keep / review review</span>
+                <span className="text-[11px] text-stone-400">Keep / review</span>
               </div>
             </Link>
 
             <Link
               href="/gaps"
-              className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-stone-200/80 hover:border-neutral-900 hover:shadow-xs transition-all text-left group"
+              className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-stone-200/80 hover:border-neutral-900 hover:shadow-xs transition-all text-left group col-span-2 sm:col-span-1"
             >
               <div className="w-10 h-10 rounded-xl bg-emerald-50 group-hover:bg-emerald-600 group-hover:text-white text-emerald-700 flex items-center justify-center shrink-0 transition-colors">
                 <Compass className="w-5 h-5" />
@@ -435,10 +452,12 @@ export default function DashboardPage() {
                         className="aspect-square rounded-lg overflow-hidden bg-stone-100 border border-stone-200/60"
                         title={i.name}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <WardrobeImage
                           src={getWardrobeImage(i)}
                           alt={i.name}
+                          category={i.category}
+                          color={i.color}
+                          name={i.name}
                           className="w-full h-full object-cover"
                         />
                       </div>

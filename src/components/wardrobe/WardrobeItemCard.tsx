@@ -5,6 +5,7 @@ import { WardrobeItem } from '@/types';
 import { getWardrobeImage, getColorHex, getCategoryBadgeClass } from '@/lib/wardrobe/imageHelper';
 import { timeAgo } from '@/lib/utils';
 import { Sparkles } from 'lucide-react';
+import { WardrobeImage } from '@/components/ui/WardrobeImage';
 
 interface WardrobeItemCardProps {
   item: WardrobeItem;
@@ -22,11 +23,12 @@ export function WardrobeItemCard({ item, onClick }: WardrobeItemCardProps) {
     >
       {/* Clothing Imagery */}
       <div className="relative aspect-[4/5] w-full bg-stone-100 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <WardrobeImage
           src={imageUrl}
           alt={item.name}
-          loading="lazy"
+          category={item.category}
+          color={item.color}
+          name={item.name}
           className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
         />
 

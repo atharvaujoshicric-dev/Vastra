@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { getWardrobeImage } from '@/lib/wardrobe/imageHelper';
+import { WardrobeImage } from '@/components/ui/WardrobeImage';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, Clock, Trash2 } from 'lucide-react';
@@ -149,10 +150,12 @@ export default function AuditPage() {
                 {/* Item Details */}
                 <div className="flex items-start gap-4">
                   <div className="w-16 h-20 rounded-xl overflow-hidden bg-stone-100 border border-stone-200 shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <WardrobeImage
                       src={getWardrobeImage(item)}
                       alt={item.name}
+                      category={item.category}
+                      color={item.color}
+                      name={item.name}
                       className="w-full h-full object-cover"
                     />
                   </div>

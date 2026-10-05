@@ -6,6 +6,7 @@ import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { OutfitCard } from '@/components/outfits/OutfitCard';
 import { Button } from '@/components/ui/button';
 import { getWardrobeImage } from '@/lib/wardrobe/imageHelper';
+import { WardrobeImage } from '@/components/ui/WardrobeImage';
 import {
   Calendar as CalendarIcon,
   Layers,
@@ -168,10 +169,12 @@ export default function OutfitsPage() {
                           className="w-10 h-10 rounded-lg overflow-hidden border border-stone-200 bg-white"
                           title={item.name}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <WardrobeImage
                             src={getWardrobeImage(item)}
                             alt={item.name}
+                            category={item.category}
+                            color={item.color}
+                            name={item.name}
                             className="w-full h-full object-cover"
                           />
                         </div>

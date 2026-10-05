@@ -1,9 +1,36 @@
 import { WardrobeItem } from '@/types';
 
 /**
+ * Generates an elegant editorial SVG placeholder as a data URI.
+ * Guaranteed to display instantly even with network blocks or offline mode.
+ */
+export function generateFallbackSvg(category: string = 'tops', color: string = 'Black', name: string = 'Garment'): string {
+  const bgHex = getColorHex(color);
+  const isLight = ['#ffffff', '#fafafa', '#d6c7b2', '#bae6fd', '#cbd5e1'].includes(bgHex.toLowerCase());
+  const textHex = isLight ? '#18181b' : '#fafafa';
+  const subtextHex = isLight ? '#71717a' : '#a1a1aa';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
+    <rect width="400" height="500" fill="#F4F4F5"/>
+    <rect x="24" y="24" width="352" height="452" rx="20" fill="${bgHex}" stroke="#E4E4E7" stroke-width="2"/>
+    <circle cx="200" cy="200" r="70" fill="${textHex}" fill-opacity="0.08"/>
+    <text x="200" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="36" font-weight="700" fill="${textHex}" text-anchor="middle" letter-spacing="-0.02em">
+      ${category.toUpperCase().slice(0, 3)}
+    </text>
+    <text x="200" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="600" fill="${textHex}" text-anchor="middle">
+      ${name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+    </text>
+    <text x="200" y="345" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="500" fill="${subtextHex}" text-anchor="middle">
+      ${color} • ${category}
+    </text>
+  </svg>`;
+
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+/**
  * Returns a reliable image URL for a wardrobe item.
  * Clean abstraction allowing later replacement with Supabase Storage assets or CDNs.
- * Provides guaranteed editorial SVG fallbacks if image fails or is empty.
  */
 export function getWardrobeImage(
   item: Partial<WardrobeItem> & { name?: string; category?: string; color?: string }
@@ -22,7 +49,7 @@ export function getWardrobeImage(
   };
 
   const cat = (item.category || 'tops').toLowerCase();
-  return categoryDefaults[cat] || categoryDefaults.tops;
+  return categoryDefaults[cat] || generateFallbackSvg(item.category, item.color, item.name);
 }
 
 export function getCategoryBadgeClass(category: string): string {
@@ -42,13 +69,14 @@ export function getCategoryBadgeClass(category: string): string {
   }
 }
 
-export function getColorHex(colorName: string): string {
+export function getColorHex(colorName: string = ''): string {
   const map: Record<string, string> = {
     white: '#FFFFFF',
     black: '#18181B',
     navy: '#1E293B',
     beige: '#D6C7B2',
     grey: '#9CA3AF',
+    gray: '#9CA3AF',
     olive: '#4D5D43',
     blue: '#3B82F6',
     brown: '#78350F',
@@ -56,5 +84,5 @@ export function getColorHex(colorName: string): string {
     silver: '#CBD5E1',
     gold: '#F59E0B',
   };
-  return map[colorName.toLowerCase()] || '#A1A1AA';
+  return map[colorName.toLowerCase()] || '#D4D4D8';
 }

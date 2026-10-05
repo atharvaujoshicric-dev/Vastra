@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Outfit, GeneratedOutfit, WardrobeItem } from '@/types';
 import { Button } from '@/components/ui/button';
 import { getWardrobeImage } from '@/lib/wardrobe/imageHelper';
+import { WardrobeImage } from '@/components/ui/WardrobeImage';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import {
   Sparkles,
@@ -96,13 +97,18 @@ export function OutfitCard({
             {items.map((item, idx) => (
               <div
                 key={item.id || idx}
-                className="group relative rounded-xl overflow-hidden bg-white border border-stone-200/80 p-2 flex flex-col items-center text-center shadow-2xs hover:border-neutral-900 transition-colors"
+                onClick={() => onChangeItem && onChangeItem(item.category)}
+                className={`group relative rounded-xl overflow-hidden bg-white border border-stone-200/80 p-2 flex flex-col items-center text-center shadow-2xs hover:border-neutral-900 transition-colors ${
+                  onChangeItem ? 'cursor-pointer hover:shadow-xs' : ''
+                }`}
               >
                 <div className="w-full aspect-[4/5] rounded-lg overflow-hidden bg-stone-100 mb-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <WardrobeImage
                     src={getWardrobeImage(item)}
                     alt={item.name}
+                    category={item.category}
+                    color={item.color}
+                    name={item.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
                 </div>
@@ -116,8 +122,12 @@ export function OutfitCard({
 
                 {onChangeItem && (
                   <button
-                    onClick={() => onChangeItem(item.category)}
-                    className="absolute top-2 right-2 p-1 rounded-md bg-white/90 text-stone-600 hover:text-neutral-950 opacity-0 group-hover:opacity-100 transition-opacity shadow-xs text-[10px] flex items-center gap-0.5"
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onChangeItem(item.category);
+                    }}
+                    className="absolute top-2 right-2 p-1 rounded-md bg-white/95 text-stone-700 hover:text-neutral-950 sm:opacity-0 sm:group-hover:opacity-100 opacity-90 transition-opacity shadow-xs text-[10px] flex items-center gap-0.5 border border-stone-200/70"
                     title="Change this piece"
                   >
                     <RefreshCw className="w-2.5 h-2.5" />
@@ -174,6 +184,19 @@ export function OutfitCard({
           <CheckCircle2 className="w-3.5 h-3.5" />
           <span>{isWornSuccess ? 'Recorded in History!' : 'Wear This'}</span>
         </Button>
+
+        {onChangeItem && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onChangeItem(items[0]?.category || 'tops')}
+            className="gap-1.5"
+            title="Swap any item in this outfit"
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-stone-600" />
+            <span>Change One Item</span>
+          </Button>
+        )}
 
         {!isSaved && onSave && (
           <Button variant="outline" size="sm" onClick={onSave} className="gap-1.5">

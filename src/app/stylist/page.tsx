@@ -3,9 +3,10 @@
 import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
-import { generateOutfits } from '@/lib/ai/stylist';
-import { GeneratedOutfit } from '@/types';
+import { generateOutfits, scoreOutfit, explainOutfit } from '@/lib/ai/stylist';
+import { GeneratedOutfit, WardrobeItem } from '@/types';
 import { OutfitCard } from '@/components/outfits/OutfitCard';
+import { SwapItemModal } from '@/components/stylist/SwapItemModal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Sparkles } from 'lucide-react';
@@ -73,6 +74,60 @@ export default function StylistPage() {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const [swapModalState, setSwapModalState] = useState<{
+    isOpen: boolean;
+    outfit: GeneratedOutfit | null;
+    category: string;
+  }>({
+    isOpen: false,
+    outfit: null,
+    category: 'tops',
+  });
+
+  const handleOpenSwap = (outfit: GeneratedOutfit, slot: string) => {
+    setSwapModalState({
+      isOpen: true,
+      outfit,
+      category: slot || 'tops',
+    });
+  };
+
+  const handleSwapItem = (outfitId: string, category: string, newItem: WardrobeItem) => {
+    setRecommendations((prev) =>
+      prev.map((rec) => {
+        if (rec.id !== outfitId) return rec;
+
+        const currentItems = rec.items || [];
+        const hasCat = currentItems.some(
+          (i) => i.category.toLowerCase() === category.toLowerCase()
+        );
+        const updatedItems = hasCat
+          ? currentItems.map((i) =>
+              i.category.toLowerCase() === category.toLowerCase() ? newItem : i
+            )
+          : [...currentItems, newItem];
+
+        const scoreBreakdown = scoreOutfit(updatedItems, {
+          occasion,
+          style,
+          weather,
+          formality,
+        });
+
+        const updatedExplanation = explainOutfit(updatedItems, occasion, style);
+
+        return {
+          ...rec,
+          items: updatedItems,
+          styleMatchScore: scoreBreakdown.totalScore,
+          colorHarmonyScore: scoreBreakdown.colorHarmony,
+          whyItWorks: updatedExplanation,
+          explanation: updatedExplanation,
+        };
+      })
+    );
   };
 
   const handleSaveRecommendation = async (outfit: GeneratedOutfit) => {
@@ -249,11 +304,21 @@ export default function StylistPage() {
                   outfit={rec}
                   isSaved={savedIds.has(rec.id)}
                   onSave={() => handleSaveRecommendation(rec)}
+                  onChangeItem={(slot) => handleOpenSwap(rec, slot)}
                 />
               ))}
             </div>
           </section>
         )}
+
+        {/* SWAP ITEM MODAL */}
+        <SwapItemModal
+          isOpen={swapModalState.isOpen}
+          onClose={() => setSwapModalState((prev) => ({ ...prev, isOpen: false }))}
+          outfit={swapModalState.outfit}
+          initialCategory={swapModalState.category}
+          onSwapItem={handleSwapItem}
+        />
       </div>
     </AppLayout>
   );

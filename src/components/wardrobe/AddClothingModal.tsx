@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Upload, Sparkles, Check, ArrowRight, ArrowLeft, Image as ImageIcon } from 'lucide-react';
+import { Upload, Sparkles, Check, ArrowRight, ArrowLeft, Image as ImageIcon, Camera } from 'lucide-react';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { WardrobeImage } from '@/components/ui/WardrobeImage';
 import { analyzeClothingImage } from '@/lib/ai/vision';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { WardrobeCategory, ClothingCondition } from '@/types';
@@ -18,6 +19,7 @@ interface AddClothingModalProps {
 export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
   const { addItem } = useWardrobe();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [imagePreview, setImagePreview] = useState<string>('');
@@ -208,20 +210,45 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
             accept="image/*"
             className="hidden"
           />
+          <input
+            type="file"
+            ref={cameraInputRef}
+            onChange={handleFileUpload}
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+          />
 
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-stone-300 hover:border-neutral-900 rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:bg-stone-50/60 group"
-          >
-            <div className="w-14 h-14 rounded-2xl bg-stone-100 group-hover:bg-neutral-950 group-hover:text-white text-stone-600 flex items-center justify-center mb-3 transition-colors">
-              <Upload className="w-6 h-6" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="border-2 border-dashed border-stone-300 hover:border-neutral-900 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:bg-stone-50/60 group"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-stone-100 group-hover:bg-neutral-950 group-hover:text-white text-stone-600 flex items-center justify-center mb-2.5 transition-colors">
+                <Upload className="w-5 h-5" />
+              </div>
+              <p className="font-semibold text-neutral-900 text-sm">
+                Upload from Gallery
+              </p>
+              <p className="text-[11px] text-stone-400 mt-0.5">
+                PNG, JPG, WEBP up to 5MB
+              </p>
             </div>
-            <p className="font-semibold text-neutral-900 text-sm">
-              Click to upload photo or take picture
-            </p>
-            <p className="text-xs text-stone-400 mt-1">
-              Supports PNG, JPG, WEBP up to 5MB
-            </p>
+
+            <div
+              onClick={() => cameraInputRef.current?.click()}
+              className="border-2 border-dashed border-stone-300 hover:border-neutral-900 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:bg-stone-50/60 group bg-stone-50/30"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-stone-100 group-hover:bg-neutral-950 group-hover:text-white text-stone-600 flex items-center justify-center mb-2.5 transition-colors">
+                <Camera className="w-5 h-5" />
+              </div>
+              <p className="font-semibold text-neutral-900 text-sm">
+                Take Photo
+              </p>
+              <p className="text-[11px] text-stone-400 mt-0.5">
+                Instant camera capture
+              </p>
+            </div>
           </div>
 
           <div>
@@ -237,10 +264,11 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
                   className="flex flex-col items-center p-2 rounded-xl border border-stone-200 hover:border-neutral-900 hover:bg-stone-50 transition-all text-left group"
                 >
                   <div className="w-full aspect-square rounded-lg overflow-hidden bg-stone-100 mb-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <WardrobeImage
                       src={preset.url}
                       alt={preset.label}
+                      category={preset.category}
+                      name={preset.label}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
                   </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Plus, Sparkles, ShieldCheck, Compass, BookOpen, Camera } from 'lucide-react';
+import { Plus, Sparkles, ShieldCheck, Compass, BookOpen, Camera, Luggage } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth/authContext';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
@@ -33,6 +33,13 @@ export function AppHeader({ onOpenAddModal }: AppHeaderProps) {
           >
             <ShieldCheck className="w-3.5 h-3.5 text-stone-400" />
             <span>Audit</span>
+          </Link>
+          <Link
+            href="/capsule"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-stone-200/60 hover:text-stone-900 transition-colors"
+          >
+            <Luggage className="w-3.5 h-3.5 text-stone-400" />
+            <span>Capsule</span>
           </Link>
           <Link
             href="/gaps"
