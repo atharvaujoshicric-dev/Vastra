@@ -1,0 +1,187 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Outfit, GeneratedOutfit, WardrobeItem } from '@/types';
+import { Button } from '@/components/ui/button';
+import { getWardrobeImage } from '@/lib/wardrobe/imageHelper';
+import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
+import {
+  Sparkles,
+  Heart,
+  CheckCircle2,
+  HelpCircle,
+  RefreshCw,
+  CloudSun,
+  ShieldCheck,
+} from 'lucide-react';
+
+interface OutfitCardProps {
+  outfit: Outfit | GeneratedOutfit;
+  onWear?: () => void;
+  onSave?: () => void;
+  onChangeItem?: (slot: string) => void;
+  isSaved?: boolean;
+}
+
+export function OutfitCard({
+  outfit,
+  onWear,
+  onSave,
+  onChangeItem,
+  isSaved = true,
+}: OutfitCardProps) {
+  const { toggleFavoriteOutfit, markOutfitWorn } = useWardrobe();
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [isWornSuccess, setIsWornSuccess] = useState(false);
+
+  const styleMatch =
+    'styleMatchScore' in outfit ? outfit.styleMatchScore : outfit.style_match_score;
+  const colorHarmony =
+    'colorHarmonyScore' in outfit ? outfit.colorHarmonyScore : outfit.color_harmony_score;
+  const weatherSuitability =
+    'weatherSuitability' in outfit ? outfit.weatherSuitability : outfit.weather_suitability;
+  const isFav = 'is_favorite' in outfit ? Boolean(outfit.is_favorite) : false;
+
+  const items: WardrobeItem[] = outfit.items || [];
+
+  const handleWearClick = async () => {
+    if (onWear) {
+      onWear();
+    } else {
+      await markOutfitWorn(outfit.id, outfit.occasion);
+    }
+    setIsWornSuccess(true);
+    setTimeout(() => setIsWornSuccess(false), 2500);
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-stone-200/90 shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col justify-between transition-all hover:border-neutral-400">
+      <div>
+        {/* Card Header */}
+        <div className="p-4 sm:p-5 border-b border-stone-100 flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                {outfit.occasion}
+              </span>
+              <span className="text-stone-300">•</span>
+              <span className="text-xs font-medium text-stone-600">{outfit.style}</span>
+            </div>
+            <h3 className="text-base font-bold text-neutral-950 font-serif line-clamp-1">
+              {outfit.name}
+            </h3>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-200/80 px-2.5 py-1 rounded-full text-xs font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <span>{styleMatch}% Match</span>
+            </div>
+            {'is_favorite' in outfit && (
+              <button
+                type="button"
+                onClick={() => toggleFavoriteOutfit(outfit.id)}
+                className="p-1.5 rounded-full hover:bg-stone-100 text-stone-400 hover:text-rose-500 transition-colors"
+                title="Favorite"
+              >
+                <Heart className={`w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Clothing Items Grid Collage */}
+        <div className="p-4 sm:p-5 bg-stone-50/50">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {items.map((item, idx) => (
+              <div
+                key={item.id || idx}
+                className="group relative rounded-xl overflow-hidden bg-white border border-stone-200/80 p-2 flex flex-col items-center text-center shadow-2xs hover:border-neutral-900 transition-colors"
+              >
+                <div className="w-full aspect-[4/5] rounded-lg overflow-hidden bg-stone-100 mb-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getWardrobeImage(item)}
+                    alt={item.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                  {item.category}
+                </span>
+                <span className="text-xs font-semibold text-neutral-900 line-clamp-1">
+                  {item.name}
+                </span>
+                <span className="text-[11px] text-stone-500">{item.color}</span>
+
+                {onChangeItem && (
+                  <button
+                    onClick={() => onChangeItem(item.category)}
+                    className="absolute top-2 right-2 p-1 rounded-md bg-white/90 text-stone-600 hover:text-neutral-950 opacity-0 group-hover:opacity-100 transition-opacity shadow-xs text-[10px] flex items-center gap-0.5"
+                    title="Change this piece"
+                  >
+                    <RefreshCw className="w-2.5 h-2.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Quick Metrics Bar */}
+          <div className="mt-3.5 pt-3 border-t border-stone-200/60 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Color Harmony: <strong>{colorHarmony}%</strong></span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <CloudSun className="w-3.5 h-3.5 text-blue-600" />
+              <span>Weather: <strong>{weatherSuitability || 'Optimal'}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        {/* Why It Works Drawer/Collapsible */}
+        <div className="px-4 sm:px-5 py-3 border-t border-stone-100 bg-white">
+          <button
+            onClick={() => setShowExplanation(!showExplanation)}
+            className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-neutral-950 transition-colors w-full justify-between"
+          >
+            <span className="flex items-center gap-1.5">
+              <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
+              Why this outfit works
+            </span>
+            <span className="text-[11px] text-stone-400 font-normal">
+              {showExplanation ? 'Hide rationale ↑' : 'Read rationale ↓'}
+            </span>
+          </button>
+
+          {showExplanation && (
+            <div className="mt-2.5 p-3 rounded-xl bg-stone-100/70 border border-stone-200/80 text-xs text-stone-700 leading-relaxed animate-in fade-in">
+              <p>{outfit.explanation || ('whyItWorks' in outfit ? outfit.whyItWorks : '')}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Card Actions Footer */}
+      <div className="p-4 sm:p-5 border-t border-stone-100 bg-stone-50/40 flex items-center justify-between gap-3">
+        <Button
+          variant={isWornSuccess ? 'subtle' : 'primary'}
+          size="sm"
+          onClick={handleWearClick}
+          className="flex-1 gap-1.5"
+        >
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span>{isWornSuccess ? 'Recorded in History!' : 'Wear This'}</span>
+        </Button>
+
+        {!isSaved && onSave && (
+          <Button variant="outline" size="sm" onClick={onSave} className="gap-1.5">
+            <Heart className="w-3.5 h-3.5 text-rose-500" />
+            <span>Save Outfit</span>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

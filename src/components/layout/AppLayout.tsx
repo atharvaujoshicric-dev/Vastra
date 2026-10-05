@@ -1,0 +1,62 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { DesktopSidebar } from './DesktopSidebar';
+import { MobileBottomNav } from './MobileBottomNav';
+import { AppHeader } from './AppHeader';
+import { AddClothingModal } from '@/components/wardrobe/AddClothingModal';
+import { useAuth } from '@/lib/auth/authContext';
+
+export function AppLayout({ children }: { children: React.ReactNode }) {
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  // Route protection
+  React.useEffect(() => {
+    if (!isLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isLoading, router]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-neutral-950 flex items-center justify-center text-white font-serif font-bold text-xl animate-pulse">
+            V
+          </div>
+          <p className="text-xs uppercase tracking-widest text-stone-500 font-medium">
+            Loading VASTYLE...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-stone-50 flex">
+      {/* Desktop Left Sidebar */}
+      <DesktopSidebar />
+
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
+        <AppHeader onOpenAddModal={() => setIsAddModalOpen(true)} />
+
+        <main className="flex-1 pb-24 lg:pb-12 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6">
+          {children}
+        </main>
+
+        {/* Mobile Navigation */}
+        <MobileBottomNav />
+      </div>
+
+      {/* Add Clothing Flow Modal */}
+      <AddClothingModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+      />
+    </div>
+  );
+}

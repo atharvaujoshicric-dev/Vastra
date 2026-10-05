@@ -1,0 +1,260 @@
+'use client';
+
+import React, { useState } from 'react';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
+import { generateOutfits } from '@/lib/ai/stylist';
+import { GeneratedOutfit } from '@/types';
+import { OutfitCard } from '@/components/outfits/OutfitCard';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Sparkles } from 'lucide-react';
+
+const OCCASIONS = [
+  'Office',
+  'Casual',
+  'Date',
+  'Party',
+  'Wedding',
+  'Travel',
+  'Dinner',
+  'College',
+  'Gym',
+  'Formal',
+];
+
+const STYLES = [
+  'Smart Casual',
+  'Minimal',
+  'Streetwear',
+  'Old Money',
+  'Casual',
+  'Formal',
+  'Athleisure',
+];
+
+const WEATHERS = ['Warm & Sunny', 'Mild', 'Cool / Breezy', 'Cold', 'Rainy'];
+
+export default function StylistPage() {
+  const { items, saveOutfit } = useWardrobe();
+
+  // Generator Options
+  const [occasion, setOccasion] = useState('Office');
+  const [style, setStyle] = useState('Smart Casual');
+  const [weather, setWeather] = useState('Mild');
+  const [formality, setFormality] = useState(6);
+  const [experimentLevel, setExperimentLevel] = useState<'safe' | 'balanced' | 'adventurous'>('balanced');
+
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [recommendations, setRecommendations] = useState<GeneratedOutfit[]>([]);
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    try {
+      // Simulate intelligent reasoning delay
+      await new Promise((r) => setTimeout(r, 1200));
+
+      const generated = await generateOutfits(
+        items,
+        {
+          occasion,
+          style,
+          weather,
+          formality,
+          experimentLevel: experimentLevel === 'adventurous' ? 8 : 5,
+        },
+        4
+      );
+
+      setRecommendations(generated);
+    } catch {
+      // Fallback
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleSaveRecommendation = async (outfit: GeneratedOutfit) => {
+    await saveOutfit(outfit);
+    setSavedIds((prev) => new Set([...prev, outfit.id]));
+  };
+
+  return (
+    <AppLayout>
+      <div className="space-y-8 animate-in fade-in">
+        {/* Editorial Page Header */}
+        <div className="pb-4 border-b border-stone-200/80">
+          <div className="flex items-center gap-2 mb-1">
+            <Badge variant="editorial">AI Stylist Engine</Badge>
+            <span className="text-xs text-stone-400">Uses 100% owned wardrobe pieces</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-950 font-serif">
+            What are you dressing for?
+          </h1>
+          <p className="text-sm text-stone-500 mt-1 max-w-2xl">
+            Specify your destination, style intent, and weather. VASTYLE will curate optimal outfits
+            strictly from your active wardrobe.
+          </p>
+        </div>
+
+        {/* Generator Controls Card */}
+        <div className="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-sm space-y-6">
+          {/* 1. OCCASIONS SELECTION */}
+          <div>
+            <label className="text-xs font-bold uppercase tracking-wider text-stone-500 block mb-3">
+              1. Select Occasion
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {OCCASIONS.map((occ) => {
+                const isSelected = occasion === occ;
+                return (
+                  <button
+                    key={occ}
+                    type="button"
+                    onClick={() => setOccasion(occ)}
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                      isSelected
+                        ? 'bg-neutral-950 text-white shadow-xs scale-[1.02]'
+                        : 'bg-stone-50 text-stone-700 hover:bg-stone-100 hover:text-neutral-950 border border-stone-200/80'
+                    }`}
+                  >
+                    {occ}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 2. STYLE SELECTION */}
+          <div>
+            <label className="text-xs font-bold uppercase tracking-wider text-stone-500 block mb-3">
+              2. Preferred Style Aesthetic
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {STYLES.map((st) => {
+                const isSelected = style === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStyle(st)}
+                    className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                      isSelected
+                        ? 'bg-neutral-950 text-white shadow-xs scale-[1.02]'
+                        : 'bg-stone-50 text-stone-700 hover:bg-stone-100 hover:text-neutral-950 border border-stone-200/80'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. FINE-TUNING CONTROLS (Weather, Formality, Experimentation) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-4 border-t border-stone-100 text-xs">
+            <div>
+              <label className="font-semibold text-stone-700 block mb-2">Weather Condition</label>
+              <select
+                value={weather}
+                onChange={(e) => setWeather(e.target.value)}
+                className="w-full h-10 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-neutral-900 font-medium"
+              >
+                {WEATHERS.map((w) => (
+                  <option key={w} value={w}>
+                    {w}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <div className="flex justify-between font-semibold text-stone-700 mb-2">
+                <span>Formality Target</span>
+                <span className="text-neutral-950 font-bold">{formality} / 10</span>
+              </div>
+              <input
+                type="range"
+                min="1"
+                max="10"
+                value={formality}
+                onChange={(e) => setFormality(Number(e.target.value))}
+                className="w-full accent-neutral-950 mt-2"
+              />
+              <div className="flex justify-between text-[10px] text-stone-400 mt-1">
+                <span>Lounge / Casual</span>
+                <span>Black Tie Formal</span>
+              </div>
+            </div>
+
+            <div>
+              <label className="font-semibold text-stone-700 block mb-2">Experiment Level</label>
+              <div className="grid grid-cols-3 gap-1 bg-stone-100 p-1 rounded-xl">
+                {(['safe', 'balanced', 'adventurous'] as const).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setExperimentLevel(lvl)}
+                    className={`py-1.5 rounded-lg text-[11px] font-semibold capitalize transition-colors ${
+                      experimentLevel === lvl
+                        ? 'bg-white text-neutral-950 shadow-xs'
+                        : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* GENERATE BUTTON */}
+          <div className="pt-2">
+            <Button
+              size="lg"
+              variant="primary"
+              onClick={handleGenerate}
+              isLoading={isGenerating}
+              className="w-full sm:w-auto px-8 gap-2.5 shadow-md bg-neutral-950 hover:bg-neutral-800 text-white"
+            >
+              <Sparkles className="w-5 h-5 text-amber-400" />
+              <span>Generate Outfit Recommendations</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* RESULTS SECTION */}
+        {recommendations.length > 0 && (
+          <section className="space-y-6 animate-in slide-in-from-bottom-4">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+              <div>
+                <h2 className="text-2xl font-bold font-serif text-neutral-950">
+                  Recommended Looks for {occasion}
+                </h2>
+                <p className="text-xs text-stone-500">
+                  Formulated using {items.length} garments from your digital wardrobe
+                </p>
+              </div>
+
+              <span className="text-xs font-semibold text-stone-600 bg-stone-100 px-3 py-1 rounded-full border border-stone-200">
+                {recommendations.length} Looks Generated
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {recommendations.map((rec) => (
+                <OutfitCard
+                  key={rec.id}
+                  outfit={rec}
+                  isSaved={savedIds.has(rec.id)}
+                  onSave={() => handleSaveRecommendation(rec)}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </AppLayout>
+  );
+}
