@@ -111,10 +111,10 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} maxWidth="xl">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6">
         {/* Left Column: Image & Quick Stats */}
         <div className="md:col-span-5 flex flex-col">
-          <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-stone-100 border border-stone-200">
+          <div className="relative aspect-[4/3] sm:aspect-[3/4] max-h-64 sm:max-h-none w-full rounded-2xl overflow-hidden bg-stone-100 border border-stone-200">
             <WardrobeImage
               src={imageUrl}
               alt={item.name}
@@ -470,13 +470,13 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
 
           {/* Action Buttons (shown only in view mode) */}
           {!isEditing && (
-            <div className="flex items-center justify-between pt-4 border-t border-stone-200">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3 pt-3 sm:pt-4 border-t border-stone-200">
               <Button
                 variant="destructive"
                 size="sm"
                 onClick={handleDelete}
                 isLoading={isDeleting}
-                className="gap-1.5 text-xs"
+                className="gap-1.5 text-xs h-9 justify-center"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete</span>
@@ -487,7 +487,7 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
                   variant="outline"
                   size="sm"
                   onClick={handleStartEdit}
-                  className="gap-1.5 text-xs"
+                  className="flex-1 sm:flex-initial gap-1.5 text-xs h-9 justify-center"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Edit Item</span>
@@ -502,10 +502,10 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
                     });
                     onClose();
                   }}
-                  className="gap-1.5 text-xs"
+                  className="flex-1 sm:flex-initial gap-1.5 text-xs h-9 justify-center"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Mark Worn Today</span>
+                  <span>Mark Worn</span>
                 </Button>
               </div>
             </div>

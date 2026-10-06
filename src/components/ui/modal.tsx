@@ -49,7 +49,7 @@ export function Modal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-neutral-950/60 backdrop-blur-sm transition-opacity"
@@ -60,7 +60,7 @@ export function Modal({
       {/* Modal Dialog */}
       <div
         className={cn(
-          'relative w-full rounded-2xl bg-white shadow-2xl border border-stone-200 p-6 z-10 my-8 overflow-hidden transition-all',
+          'relative w-full rounded-2xl sm:rounded-3xl bg-white shadow-2xl border border-stone-200 p-4 sm:p-6 z-10 my-4 sm:my-8 max-h-[92vh] overflow-y-auto transition-all',
           maxWidths[maxWidth]
         )}
         role="dialog"

@@ -36,15 +36,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 flex">
+    <div className="min-h-screen bg-stone-50 flex overflow-x-hidden w-full">
       {/* Desktop Left Sidebar */}
       <DesktopSidebar />
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen min-w-0 w-full overflow-x-hidden">
         <AppHeader onOpenAddModal={() => setIsAddModalOpen(true)} />
 
-        <main className="flex-1 pb-24 lg:pb-12 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6">
+        <main className="flex-1 pb-28 lg:pb-12 max-w-7xl w-full mx-auto px-3.5 sm:px-8 py-4 sm:py-6 min-w-0 overflow-x-hidden">
           {children}
         </main>
 

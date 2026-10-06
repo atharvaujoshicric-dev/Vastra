@@ -33,15 +33,15 @@ export function WardrobeItemCard({ item, onClick }: WardrobeItemCardProps) {
         />
 
         {/* Versatility Badge */}
-        <div className="absolute top-2.5 right-2.5 bg-neutral-950/80 backdrop-blur-md text-white text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
-          <Sparkles className="w-3 h-3 text-amber-400" />
+        <div className="absolute top-2 right-2 bg-neutral-950/80 backdrop-blur-md text-white text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full flex items-center gap-0.5 sm:gap-1 shadow-xs">
+          <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400" />
           <span>{item.versatility_score}%</span>
         </div>
 
         {/* Category Pill */}
-        <div className="absolute top-2.5 left-2.5">
+        <div className="absolute top-2 left-2">
           <span
-            className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${getCategoryBadgeClass(
+            className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-md border ${getCategoryBadgeClass(
               item.category
             )}`}
           >
@@ -51,7 +51,7 @@ export function WardrobeItemCard({ item, onClick }: WardrobeItemCardProps) {
       </div>
 
       {/* Item Metadata */}
-      <div className="p-3.5 flex flex-col flex-1 justify-between">
+      <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 justify-between">
         <div>
           <div className="flex items-center gap-1.5 mb-1">
             <span
@@ -59,18 +59,18 @@ export function WardrobeItemCard({ item, onClick }: WardrobeItemCardProps) {
               style={{ backgroundColor: colorHex }}
               title={item.color}
             />
-            <span className="text-xs text-stone-500 font-medium truncate">
+            <span className="text-[11px] sm:text-xs text-stone-500 font-medium truncate">
               {item.color} • {item.fit}
             </span>
           </div>
-          <h4 className="text-sm font-semibold text-neutral-900 group-hover:text-neutral-950 line-clamp-1">
+          <h4 className="text-xs sm:text-sm font-semibold text-neutral-900 group-hover:text-neutral-950 line-clamp-1">
             {item.name}
           </h4>
         </div>
 
-        <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-400 font-medium">
-          <span>{timeAgo(item.last_worn)}</span>
-          <span className="text-stone-600 font-semibold">{item.wear_count} wears</span>
+        <div className="mt-2 sm:mt-3 pt-2 sm:pt-2.5 border-t border-stone-100 flex items-center justify-between text-[10px] sm:text-[11px] text-stone-400 font-medium">
+          <span className="truncate">{timeAgo(item.last_worn)}</span>
+          <span className="text-stone-600 font-semibold shrink-0 ml-1">{item.wear_count}w</span>
         </div>
       </div>
     </div>

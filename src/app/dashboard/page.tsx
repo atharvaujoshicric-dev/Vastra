@@ -103,15 +103,15 @@ export default function DashboardPage() {
 
         {/* HERO SECTION: TODAY'S OUTFIT */}
         {currentTodayOutfit && (
-          <section className="bg-gradient-to-br from-stone-900 via-neutral-900 to-stone-950 rounded-3xl text-white p-6 sm:p-8 shadow-xl relative overflow-hidden">
+          <section className="bg-gradient-to-br from-stone-900 via-neutral-900 to-stone-950 rounded-2xl sm:rounded-3xl text-white p-4 sm:p-8 shadow-xl relative overflow-hidden">
             {/* Ambient aesthetic glow */}
             <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative z-10">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs uppercase tracking-widest text-amber-300 font-semibold font-mono">
+                    <span className="text-[11px] sm:text-xs uppercase tracking-widest text-amber-300 font-semibold font-mono">
                       TODAY&apos;S CURATED OUTFIT
                     </span>
                     <span className="text-stone-500">•</span>
@@ -119,19 +119,19 @@ export default function DashboardPage() {
                       {currentTodayOutfit.occasion || 'Office → Dinner'}
                     </span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight font-serif text-white">
+                  <h2 className="text-xl sm:text-3xl font-bold tracking-tight font-serif text-white">
                     {currentTodayOutfit.name}
                   </h2>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-2xl flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-300" />
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="bg-white/10 backdrop-blur-md border border-white/15 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl flex items-center gap-1.5 sm:gap-2">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                     <div>
-                      <span className="text-[10px] text-stone-300 uppercase block font-semibold leading-tight">
+                      <span className="text-[9px] sm:text-[10px] text-stone-300 uppercase block font-semibold leading-tight">
                         Style Match
                       </span>
-                      <span className="text-base font-bold text-white leading-none">
+                      <span className="text-sm sm:text-base font-bold text-white leading-none">
                         {currentTodayOutfit.style_match_score || 92}%
                       </span>
                     </div>
@@ -151,14 +151,14 @@ export default function DashboardPage() {
               </div>
 
               {/* Garment Visual Collage (4 items) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 my-6">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 my-4 sm:my-6">
                 {currentTodayOutfit.items?.map((item) => (
                   <div
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
-                    className="group bg-white/5 hover:bg-white/10 border border-white/10 hover:border-amber-400/50 rounded-2xl p-3 backdrop-blur-md transition-all cursor-pointer flex flex-col items-center text-center"
+                    className="group bg-white/5 hover:bg-white/10 border border-white/10 hover:border-amber-400/50 rounded-xl sm:rounded-2xl p-2 sm:p-3 backdrop-blur-md transition-all cursor-pointer flex flex-col items-center text-center"
                   >
-                    <div className="w-full aspect-[4/5] rounded-xl overflow-hidden bg-stone-800 mb-2 relative">
+                    <div className="w-full aspect-[4/5] rounded-lg sm:rounded-xl overflow-hidden bg-stone-800 mb-1.5 sm:mb-2 relative">
                       <WardrobeImage
                         src={getWardrobeImage(item)}
                         alt={item.name}
@@ -167,43 +167,43 @@ export default function DashboardPage() {
                         name={item.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold uppercase tracking-wider bg-black/60 text-stone-200 px-1.5 py-0.5 rounded backdrop-blur-xs">
+                      <span className="absolute bottom-1 left-1 sm:bottom-1.5 sm:left-1.5 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider bg-black/60 text-stone-200 px-1.5 py-0.5 rounded backdrop-blur-xs">
                         {item.category}
                       </span>
                     </div>
                     <span className="text-xs font-semibold text-white line-clamp-1">
                       {item.name}
                     </span>
-                    <span className="text-[11px] text-stone-400">{item.color}</span>
+                    <span className="text-[10px] sm:text-[11px] text-stone-400">{item.color}</span>
                   </div>
                 ))}
               </div>
 
               {/* Rationale & Action Buttons */}
-              <div className="pt-4 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="pt-3.5 sm:pt-4 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
                 <p className="text-xs text-stone-300 max-w-xl leading-relaxed italic">
                   &ldquo;{currentTodayOutfit.explanation}&rdquo;
                 </p>
 
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto shrink-0">
                   <Button
                     size="md"
                     variant="outline"
                     onClick={handleCycleOutfit}
-                    className="bg-white/10 text-white border-white/20 hover:bg-white/20 hover:text-white"
+                    className="bg-white/10 text-white border-white/20 hover:bg-white/20 hover:text-white h-9 sm:h-10 text-xs sm:text-sm justify-center"
                   >
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    <span>Change Outfit</span>
+                    <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                    <span>Change</span>
                   </Button>
 
                   <Button
                     size="md"
                     variant="primary"
                     onClick={handleWearToday}
-                    className="bg-amber-400 text-neutral-950 hover:bg-amber-300 font-bold border-amber-400 shadow-lg"
+                    className="bg-amber-400 text-neutral-950 hover:bg-amber-300 font-bold border-amber-400 shadow-lg h-9 sm:h-10 text-xs sm:text-sm justify-center"
                   >
-                    <CheckCircle2 className="w-4 h-4 mr-2" />
-                    <span>{isWornTodaySuccess ? 'Logged Worn!' : 'Wear This'}</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                    <span>{isWornTodaySuccess ? 'Logged!' : 'Wear This'}</span>
                   </Button>
                 </div>
               </div>
@@ -304,21 +304,23 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3">
               {[
                 { label: 'Tops', count: categoryCounts.tops, key: 'tops' },
                 { label: 'Bottoms', count: categoryCounts.bottoms, key: 'bottoms' },
                 { label: 'Shoes', count: categoryCounts.shoes, key: 'shoes' },
                 { label: 'Outerwear', count: categoryCounts.outerwear, key: 'outerwear' },
                 { label: 'Accessories', count: categoryCounts.accessories, key: 'accessories' },
-              ].map((cat) => (
+              ].map((cat, idx) => (
                 <Link
                   key={cat.label}
                   href={`/wardrobe?category=${cat.key}`}
-                  className="p-3.5 rounded-xl bg-stone-50 hover:bg-stone-100/80 border border-stone-200/70 transition-colors flex flex-col justify-between"
+                  className={`p-2.5 sm:p-3.5 rounded-xl bg-stone-50 hover:bg-stone-100/80 border border-stone-200/70 transition-colors flex flex-col justify-between ${
+                    idx === 3 || idx === 4 ? 'col-span-1 sm:col-span-1' : ''
+                  }`}
                 >
-                  <span className="text-xs font-semibold text-stone-600">{cat.label}</span>
-                  <span className="text-2xl font-bold text-neutral-950 font-serif mt-2">
+                  <span className="text-[11px] sm:text-xs font-semibold text-stone-600 truncate">{cat.label}</span>
+                  <span className="text-xl sm:text-2xl font-bold text-neutral-950 font-serif mt-1 sm:mt-2">
                     {cat.count}
                   </span>
                 </Link>

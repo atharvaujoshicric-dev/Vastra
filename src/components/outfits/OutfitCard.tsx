@@ -174,36 +174,43 @@ export function OutfitCard({
       </div>
 
       {/* Card Actions Footer */}
-      <div className="p-4 sm:p-5 border-t border-stone-100 bg-stone-50/40 flex items-center justify-between gap-3">
+      <div className="p-3 sm:p-5 border-t border-stone-100 bg-stone-50/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3">
         <Button
           variant={isWornSuccess ? 'subtle' : 'primary'}
           size="sm"
           onClick={handleWearClick}
-          className="flex-1 gap-1.5"
+          className="w-full sm:flex-1 h-9 gap-1.5 text-xs font-semibold"
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
           <span>{isWornSuccess ? 'Recorded in History!' : 'Wear This'}</span>
         </Button>
 
-        {onChangeItem && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onChangeItem(items[0]?.category || 'tops')}
-            className="gap-1.5"
-            title="Swap any item in this outfit"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-stone-600" />
-            <span>Change One Item</span>
-          </Button>
-        )}
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          {onChangeItem && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onChangeItem(items[0]?.category || 'tops')}
+              className="flex-1 sm:flex-initial h-9 gap-1.5 text-xs"
+              title="Swap any item in this outfit"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-stone-600" />
+              <span>Change Item</span>
+            </Button>
+          )}
 
-        {!isSaved && onSave && (
-          <Button variant="outline" size="sm" onClick={onSave} className="gap-1.5">
-            <Heart className="w-3.5 h-3.5 text-rose-500" />
-            <span>Save Outfit</span>
-          </Button>
-        )}
+          {!isSaved && onSave && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onSave}
+              className="flex-1 sm:flex-initial h-9 gap-1.5 text-xs"
+            >
+              <Heart className="w-3.5 h-3.5 text-rose-500" />
+              <span>Save</span>
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -333,7 +333,7 @@ export default function CapsuleTravelPage() {
               variant="primary"
               onClick={handleGenerateCapsule}
               isLoading={isGenerating}
-              className="gap-2 shadow-md bg-neutral-950 hover:bg-neutral-800 text-white"
+              className="w-full sm:w-auto gap-2 shadow-md bg-neutral-950 hover:bg-neutral-800 text-white h-11"
             >
               <Sparkles className="w-4 h-4 text-amber-400" />
               <span>Generate Travel Capsule ({tripDays} Days)</span>
@@ -343,17 +343,17 @@ export default function CapsuleTravelPage() {
 
         {/* RESULTS SECTION */}
         {hasGenerated && (
-          <div className="space-y-8 animate-in slide-in-from-bottom-4">
+          <div className="space-y-6 sm:space-y-8 animate-in slide-in-from-bottom-4">
             {/* Capsule Overview Metric Banner */}
-            <div className="bg-neutral-950 text-white rounded-2xl p-6 sm:p-7 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="bg-neutral-950 text-white rounded-2xl p-4 sm:p-7 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider bg-white/10 px-2.5 py-0.5 rounded-full text-amber-300">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-white/10 px-2.5 py-0.5 rounded-full text-amber-300">
                     {tripDays}-Day {luggageType === 'carry-on' ? 'Carry-On Capsule' : 'Checked Wardrobe'}
                   </span>
                   <span className="text-xs text-stone-400">{destination}</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-bold font-serif">
+                <h2 className="text-xl sm:text-3xl font-bold font-serif">
                   {capsuleItems.length} Garments = {dailySchedule.length} Complete Outfits
                 </h2>
                 <p className="text-xs text-stone-400 mt-1 max-w-lg">
@@ -362,7 +362,7 @@ export default function CapsuleTravelPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-6 bg-white/5 border border-white/10 p-4 rounded-xl shrink-0">
+              <div className="flex items-center justify-around w-full md:w-auto gap-4 sm:gap-6 bg-white/5 border border-white/10 p-3 sm:p-4 rounded-xl shrink-0">
                 <div className="text-center">
                   <span className="text-2xl sm:text-3xl font-bold text-amber-400 font-serif">
                     {luggageEfficiency}%

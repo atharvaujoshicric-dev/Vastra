@@ -81,7 +81,7 @@ export interface WardrobeItem {
   wear_count: number;
   status: WardrobeItemStatus;
   versatility_score: number; // 1-100
-  image_url: string;
+  image_url: string | null;
   ai_analysis?: {
     dominant_color_hex?: string;
     detected_features?: string[];
