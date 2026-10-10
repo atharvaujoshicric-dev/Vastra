@@ -6,6 +6,7 @@ import { DesktopSidebar } from './DesktopSidebar';
 import { MobileBottomNav } from './MobileBottomNav';
 import { AppHeader } from './AppHeader';
 import { AddClothingModal } from '@/components/wardrobe/AddClothingModal';
+import { StylistChatModal } from '@/components/stylist/StylistChatModal';
 import { useAuth } from '@/lib/auth/authContext';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -57,6 +58,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
       />
+
+      {/* Floating Interactive AI Stylist Assistant */}
+      <StylistChatModal />
     </div>
   );
 }

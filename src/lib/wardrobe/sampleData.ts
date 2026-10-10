@@ -84,7 +84,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 38,
     status: 'active',
     versatility_score: 95,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-01.jpg',
     ai_analysis: {
       dominant_color_hex: '#FAFAFA',
       detected_features: ['Button-down collar', 'Mid-weight basketweave', 'Chest pocket'],
@@ -115,7 +115,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 42,
     status: 'active',
     versatility_score: 86,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-02.jpg',
     ai_analysis: {
       dominant_color_hex: '#18181B',
       detected_features: ['Drop shoulder', 'Thick rib neck', 'Boxy silhouette'],
@@ -146,7 +146,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 45,
     status: 'active',
     versatility_score: 96,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-03.jpg',
     ai_analysis: {
       dominant_color_hex: '#FFFFFF',
       detected_features: ['Clean crew neck', 'Smooth finish', 'Tailored sleeve length'],
@@ -177,7 +177,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 24,
     status: 'active',
     versatility_score: 84,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-04.jpg',
     ai_analysis: {
       dominant_color_hex: '#1E293B',
       detected_features: ['Ribbed knit collar', 'Mother of pearl buttons', 'Breathable pique'],
@@ -208,7 +208,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 29,
     status: 'active',
     versatility_score: 89,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-05.jpg',
     ai_analysis: {
       dominant_color_hex: '#3F4A3C',
       detected_features: ['Dual chest flap pockets', 'Heavy twill', 'Tortoiseshell buttons'],
@@ -239,7 +239,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 21,
     status: 'active',
     versatility_score: 88,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-06.jpg',
     ai_analysis: {
       dominant_color_hex: '#BAE6FD',
       detected_features: ['Subtle slub texture', 'Spread collar', 'Breathable weave'],
@@ -270,7 +270,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 12,
     status: 'active',
     versatility_score: 72,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-07.jpg',
     ai_analysis: {
       dominant_color_hex: '#111827',
       detected_features: ['Clean hidden placket', 'Point collar', 'Satin finish sheen'],
@@ -301,7 +301,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 36,
     status: 'active',
     versatility_score: 87,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-08.jpg',
     ai_analysis: {
       dominant_color_hex: '#9CA3AF',
       detected_features: ['Heather grey melange', 'Soft wash', 'Durable rib neck'],
@@ -332,7 +332,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 22,
     status: 'active',
     versatility_score: 85,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-09.jpg',
     ai_analysis: {
       dominant_color_hex: '#D6C7B2',
       detected_features: ['Warm oat shade', 'Heavy drape', 'Seamless side construction'],
@@ -363,7 +363,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 14,
     status: 'active',
     versatility_score: 64,
-    image_url: null,
+    image_url: '/images/wardrobe/item-top-10.jpg',
     ai_analysis: {
       dominant_color_hex: '#881337',
       detected_features: ['Deep berry tone', 'Slight luster'],
@@ -396,7 +396,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 48,
     status: 'active',
     versatility_score: 94,
-    image_url: null,
+    image_url: '/images/wardrobe/item-bottom-01.jpg',
     ai_analysis: {
       dominant_color_hex: '#18181B',
       detected_features: ['Mid-rise', 'Clean hem', 'Slight natural fade'],
@@ -427,7 +427,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 34,
     status: 'active',
     versatility_score: 82,
-    image_url: null,
+    image_url: '/images/wardrobe/item-bottom-02.jpg',
     ai_analysis: {
       dominant_color_hex: '#2563EB',
       detected_features: ['Classic medium indigo wash', 'Comfort stretch', 'Contrast stitching'],
@@ -458,7 +458,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 31,
     status: 'active',
     versatility_score: 91,
-    image_url: null,
+    image_url: '/images/wardrobe/item-bottom-03.jpg',
     ai_analysis: {
       dominant_color_hex: '#1E3A8A',
       detected_features: ['Crisp raw finish', 'Red selvedge ID line', 'Clean silhouette'],
@@ -489,7 +489,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 27,
     status: 'active',
     versatility_score: 92,
-    image_url: null,
+    image_url: '/images/wardrobe/item-bottom-04.jpg',
     ai_analysis: {
       dominant_color_hex: '#D7C4A5',
       detected_features: ['Flat front', 'Welt back pockets', 'Subtle tapered ankle'],
@@ -520,7 +520,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 15,
     status: 'active',
     versatility_score: 79,
-    image_url: null,
+    image_url: '/images/wardrobe/item-bottom-05.jpg',
     ai_analysis: {
       dominant_color_hex: '#09090B',
       detected_features: ['Side adjusters', 'Sharp center crease', 'Clean no-cuff break'],
@@ -551,7 +551,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 33,
     status: 'active',
     versatility_score: 93,
-    image_url: null,
+    image_url: '/images/wardrobe/item-bottom-06.jpg',
     ai_analysis: {
       dominant_color_hex: '#1E293B',
       detected_features: ['Single front pleat', 'Mid-high rise', 'Relaxed drape'],
@@ -582,7 +582,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 19,
     status: 'active',
     versatility_score: 86,
-    image_url: null,
+    image_url: '/images/wardrobe/item-bottom-07.jpg',
     ai_analysis: {
       dominant_color_hex: '#6B7280',
       detected_features: ['Brushed flannel touch', 'Tapered leg', 'Elasticated side waistband'],
@@ -613,7 +613,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 23,
     status: 'active',
     versatility_score: 75,
-    image_url: null,
+    image_url: '/images/wardrobe/item-bottom-08.jpg',
     ai_analysis: {
       dominant_color_hex: '#4D5D43',
       detected_features: ['Low profile cargo pockets', 'Reinforced knees', 'Drawstring cuffs'],
@@ -646,7 +646,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 52,
     status: 'active',
     versatility_score: 98,
-    image_url: null,
+    image_url: '/images/wardrobe/item-shoe-01.jpg',
     ai_analysis: {
       dominant_color_hex: '#FFFFFF',
       detected_features: ['Clean stitch silhouette', 'Margom rubber cupsole', 'Gold foil serial number'],
@@ -677,7 +677,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 41,
     status: 'active',
     versatility_score: 86,
-    image_url: null,
+    image_url: '/images/wardrobe/item-shoe-02.jpg',
     ai_analysis: {
       dominant_color_hex: '#18181B',
       detected_features: ['Chunky athletic midsole', 'Tonal black suede overlays', 'Reflective accent'],
@@ -708,7 +708,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 22,
     status: 'active',
     versatility_score: 89,
-    image_url: null,
+    image_url: '/images/wardrobe/item-shoe-03.jpg',
     ai_analysis: {
       dominant_color_hex: '#78350F',
       detected_features: ['Moccasin stitch toe', 'Rich burgundy-brown patina', 'Leather welt sole'],
@@ -739,7 +739,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 9,
     status: 'active',
     versatility_score: 70,
-    image_url: null,
+    image_url: '/images/wardrobe/item-shoe-04.jpg',
     ai_analysis: {
       dominant_color_hex: '#09090B',
       detected_features: ['Closed lacing system', 'Cap toe', 'High mirror shine capability'],
@@ -770,7 +770,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 44,
     status: 'active',
     versatility_score: 60,
-    image_url: null,
+    image_url: '/images/wardrobe/item-shoe-05.jpg',
     ai_analysis: {
       dominant_color_hex: '#4B5563',
       detected_features: ['Cushioned zoom air unit', 'Breathable mesh upper'],
@@ -801,7 +801,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 26,
     status: 'active',
     versatility_score: 87,
-    image_url: null,
+    image_url: '/images/wardrobe/item-shoe-06.jpg',
     ai_analysis: {
       dominant_color_hex: '#854D0E',
       detected_features: ['Supple suede upper', 'Crepe rubber sole', 'Open derby lacing'],
@@ -834,7 +834,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 31,
     status: 'active',
     versatility_score: 91,
-    image_url: null,
+    image_url: '/images/wardrobe/item-outer-01.jpg',
     ai_analysis: {
       dominant_color_hex: '#18181B',
       detected_features: ['Washed black patina', 'Point collar', 'Matte black buttons'],
@@ -865,7 +865,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 28,
     status: 'active',
     versatility_score: 92,
-    image_url: null,
+    image_url: '/images/wardrobe/item-outer-02.jpg',
     ai_analysis: {
       dominant_color_hex: '#1E293B',
       detected_features: ['Ribbed knit collar and cuffs', 'Two-way silver zip', 'Minimalist storm flap'],
@@ -896,7 +896,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 24,
     status: 'active',
     versatility_score: 90,
-    image_url: null,
+    image_url: '/images/wardrobe/item-outer-03.jpg',
     ai_analysis: {
       dominant_color_hex: '#D1C4B0',
       detected_features: ['Straight cut hem', 'Horn buttons', 'Soft brushed feel'],
@@ -927,7 +927,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 38,
     status: 'active',
     versatility_score: 83,
-    image_url: null,
+    image_url: '/images/wardrobe/item-outer-04.jpg',
     ai_analysis: {
       dominant_color_hex: '#9CA3AF',
       detected_features: ['Double-lined hood', 'Set-in raglan sleeves', 'Substantial ribbed cuffs'],
@@ -960,7 +960,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 78,
     status: 'active',
     versatility_score: 97,
-    image_url: null,
+    image_url: '/images/wardrobe/item-acc-01.jpg',
     ai_analysis: {
       dominant_color_hex: '#18181B',
       detected_features: ['38mm case diameter', 'Automatic movement', 'Matte black dial'],
@@ -991,7 +991,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 26,
     status: 'active',
     versatility_score: 88,
-    image_url: null,
+    image_url: '/images/wardrobe/item-acc-02.jpg',
     ai_analysis: {
       dominant_color_hex: '#78350F',
       detected_features: ['Saddle brown stitched strap', 'Roman numerals', 'Slim 7mm profile'],
@@ -1022,7 +1022,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 49,
     status: 'active',
     versatility_score: 93,
-    image_url: null,
+    image_url: '/images/wardrobe/item-acc-03.jpg',
     ai_analysis: {
       dominant_color_hex: '#111827',
       detected_features: ['30mm width', 'Brushed nickel buckle', 'Beveled edges'],
@@ -1053,7 +1053,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 28,
     status: 'active',
     versatility_score: 87,
-    image_url: null,
+    image_url: '/images/wardrobe/item-acc-04.jpg',
     ai_analysis: {
       dominant_color_hex: '#78350F',
       detected_features: ['Antique brass hardware', 'Rich burnished patina'],
@@ -1084,7 +1084,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 35,
     status: 'active',
     versatility_score: 92,
-    image_url: null,
+    image_url: '/images/wardrobe/item-acc-05.jpg',
     ai_analysis: {
       dominant_color_hex: '#18181B',
       detected_features: ['Wayfarer-inspired silhouette', 'Green G-15 mineral glass lenses'],
@@ -1115,7 +1115,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 39,
     status: 'active',
     versatility_score: 83,
-    image_url: null,
+    image_url: '/images/wardrobe/item-acc-06.jpg',
     ai_analysis: {
       dominant_color_hex: '#E4E4E7',
       detected_features: ['2.5mm curb link', '52cm chest drop', 'Polished finish'],
@@ -1146,7 +1146,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     wear_count: 32,
     status: 'active',
     versatility_score: 85,
-    image_url: null,
+    image_url: '/images/wardrobe/item-acc-07.jpg',
     ai_analysis: {
       dominant_color_hex: '#D4D4D8',
       detected_features: ['Slim 4mm cuff', 'Satin brushed surface', 'Subtle beveled terminal'],

@@ -546,17 +546,24 @@ export function generateFallbackSvg(category: WardrobeCategory | string = 'tops'
 export function getWardrobeImage(
   item: Partial<WardrobeItem> & { name?: string; category?: string; color?: string; subcategory?: string }
 ): string {
-  // If the user took a picture or uploaded a file
-  if (
-    item.image_url &&
-    (item.image_url.startsWith('data:image') ||
-      item.image_url.includes('supabase.co') ||
-      item.image_url.includes('/uploads/'))
-  ) {
+  // If item has a valid image_url (local asset, uploaded image, or CDN photo)
+  if (item.image_url && item.image_url.trim() !== '') {
     return item.image_url;
   }
 
-  // Exactly render the type of cloth and its color!
+  // If item id matches a verified local studio photograph
+  if (
+    item.id &&
+    (item.id.startsWith('item-top-') ||
+      item.id.startsWith('item-bottom-') ||
+      item.id.startsWith('item-shoe-') ||
+      item.id.startsWith('item-outer-') ||
+      item.id.startsWith('item-acc-'))
+  ) {
+    return `/images/wardrobe/${item.id}.jpg`;
+  }
+
+  // Fallback to studio vector illustration
   return generateStudioGarmentSvg(item);
 }
 

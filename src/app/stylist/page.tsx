@@ -7,9 +7,11 @@ import { generateOutfits, scoreOutfit, explainOutfit } from '@/lib/ai/stylist';
 import { GeneratedOutfit, WardrobeItem } from '@/types';
 import { OutfitCard } from '@/components/outfits/OutfitCard';
 import { SwapItemModal } from '@/components/stylist/SwapItemModal';
+import { OutfitBuilderCanvas } from '@/components/stylist/OutfitBuilderCanvas';
+import { TravelCapsuleAssistant } from '@/components/stylist/TravelCapsuleAssistant';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Palette, Luggage } from 'lucide-react';
 
 const OCCASIONS = [
   'Office',
@@ -38,6 +40,7 @@ const WEATHERS = ['Warm & Sunny', 'Mild', 'Cool / Breezy', 'Cold', 'Rainy'];
 
 export default function StylistPage() {
   const { items, saveOutfit } = useWardrobe();
+  const [activeMode, setActiveMode] = useState<'generator' | 'canvas' | 'travel'>('generator');
 
   // Generator Options
   const [occasion, setOccasion] = useState('Office');
@@ -145,16 +148,71 @@ export default function StylistPage() {
             <span className="text-xs text-stone-400">Uses 100% owned wardrobe pieces</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-950 font-serif">
-            What are you dressing for?
+            {activeMode === 'canvas'
+              ? 'Interactive Outfit Canvas'
+              : activeMode === 'travel'
+              ? 'AI Travel Capsule & Packing'
+              : 'What are you dressing for?'}
           </h1>
           <p className="text-sm text-stone-500 mt-1 max-w-2xl">
-            Specify your destination, style intent, and weather. VASTYLE will curate optimal outfits
-            strictly from your active wardrobe.
+            {activeMode === 'canvas'
+              ? 'Mix and match any pieces from your digital wardrobe with real-time AI color harmony and style scoring.'
+              : activeMode === 'travel'
+              ? 'Generate a minimal, highly-efficient carry-on packing list and daily outfit itinerary for any trip.'
+              : 'Specify your destination, style intent, and weather. VASTYLE will curate optimal outfits strictly from your active wardrobe.'}
           </p>
         </div>
 
-        {/* Generator Controls Card */}
-        <div className="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-sm space-y-6">
+        {/* Stylist Mode Switcher Tabs */}
+        <div className="flex items-center gap-2 border-b border-stone-200 pb-2 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setActiveMode('generator')}
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all whitespace-nowrap ${
+              activeMode === 'generator'
+                ? 'bg-neutral-950 text-white shadow-xs'
+                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-amber-300" />
+            AI Recommendations
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveMode('canvas')}
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all whitespace-nowrap ${
+              activeMode === 'canvas'
+                ? 'bg-neutral-950 text-white shadow-xs'
+                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+            }`}
+          >
+            <Palette className="w-4 h-4 text-stone-400" />
+            Interactive Outfit Canvas
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveMode('travel')}
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all whitespace-nowrap ${
+              activeMode === 'travel'
+                ? 'bg-neutral-950 text-white shadow-xs'
+                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+            }`}
+          >
+            <Luggage className="w-4 h-4 text-stone-400" />
+            AI Travel Packing Capsule
+          </button>
+        </div>
+
+        {activeMode === 'canvas' && <OutfitBuilderCanvas />}
+
+        {activeMode === 'travel' && <TravelCapsuleAssistant />}
+
+        {activeMode === 'generator' && (
+          <>
+            {/* Generator Controls Card */}
+            <div className="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-sm space-y-6">
           {/* 1. OCCASIONS SELECTION */}
           <div>
             <label className="text-xs font-bold uppercase tracking-wider text-stone-500 block mb-3">
@@ -310,6 +368,8 @@ export default function StylistPage() {
             </div>
           </section>
         )}
+      </>
+    )}
 
         {/* SWAP ITEM MODAL */}
         <SwapItemModal
