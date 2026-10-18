@@ -6,10 +6,14 @@ export type AnalyticsEvent =
   | 'wardrobe_item_deleted'
   | 'outfit_generated'
   | 'outfit_saved'
+  | 'outfit_updated'
+  | 'outfit_deleted'
   | 'outfit_worn'
   | 'audit_completed'
   | 'gap_explored'
   | 'lesson_completed'
+  | 'profile_updated'
+  | 'style_profile_updated'
   | 'subscription_started'
   | 'subscription_canceled';
 

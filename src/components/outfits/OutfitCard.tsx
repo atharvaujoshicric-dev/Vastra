@@ -14,12 +14,14 @@ import {
   RefreshCw,
   CloudSun,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 
 interface OutfitCardProps {
   outfit: Outfit | GeneratedOutfit;
   onWear?: () => void;
   onSave?: () => void;
+  onDelete?: () => void;
   onChangeItem?: (slot: string) => void;
   isSaved?: boolean;
 }
@@ -28,12 +30,14 @@ export function OutfitCard({
   outfit,
   onWear,
   onSave,
+  onDelete,
   onChangeItem,
   isSaved = true,
 }: OutfitCardProps) {
   const { toggleFavoriteOutfit, markOutfitWorn } = useWardrobe();
   const [showExplanation, setShowExplanation] = useState(false);
   const [isWornSuccess, setIsWornSuccess] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const styleMatch =
     'styleMatchScore' in outfit ? outfit.styleMatchScore : outfit.style_match_score;
@@ -55,6 +59,15 @@ export function OutfitCard({
     setTimeout(() => setIsWornSuccess(false), 2500);
   };
 
+  const handleDeleteClick = () => {
+    if (showDeleteConfirm) {
+      if (onDelete) onDelete();
+      setShowDeleteConfirm(false);
+    } else {
+      setShowDeleteConfirm(true);
+    }
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-stone-200/90 shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col justify-between transition-all hover:border-neutral-400">
       <div>
@@ -73,11 +86,12 @@ export function OutfitCard({
             </h3>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-200/80 px-2.5 py-1 rounded-full text-xs font-bold">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-200/80 px-2 sm:px-2.5 py-1 rounded-full text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
               <span>{styleMatch}% Match</span>
             </div>
+
             {'is_favorite' in outfit && (
               <button
                 type="button"
@@ -88,12 +102,49 @@ export function OutfitCard({
                 <Heart className={`w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} />
               </button>
             )}
+
+            {onDelete && (
+              <div className="relative">
+                {showDeleteConfirm ? (
+                  <div className="flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-lg p-1 text-[11px] animate-in fade-in">
+                    <span className="text-rose-700 font-semibold px-1">Delete?</span>
+                    <button
+                      type="button"
+                      onClick={handleDeleteClick}
+                      className="px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold hover:bg-rose-700"
+                    >
+                      Yes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteConfirm(false)}
+                      className="px-1.5 py-0.5 rounded text-stone-500 hover:bg-stone-200"
+                    >
+                      No
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleDeleteClick}
+                    className="p-1.5 rounded-full hover:bg-rose-50 text-stone-400 hover:text-rose-600 transition-colors"
+                    title="Delete outfit"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Clothing Items Grid Collage */}
         <div className="p-4 sm:p-5 bg-stone-50/50">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div
+            className={`grid grid-cols-2 gap-2.5 ${
+              items.length === 5 ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-4'
+            }`}
+          >
             {items.map((item, idx) => (
               <div
                 key={item.id || idx}
@@ -150,9 +201,10 @@ export function OutfitCard({
           </div>
         </div>
 
-        {/* Why It Works Drawer/Collapsible */}
+        {/* Why It Works Collapsible */}
         <div className="px-4 sm:px-5 py-3 border-t border-stone-100 bg-white">
           <button
+            type="button"
             onClick={() => setShowExplanation(!showExplanation)}
             className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-neutral-950 transition-colors w-full justify-between"
           >

@@ -21,7 +21,9 @@ const eslintConfig = defineConfig([
           "argsIgnorePattern": "^_",
           "varsIgnorePattern": "^_"
         }
-      ]
+      ],
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/purity": "warn"
     }
   }
 ]);

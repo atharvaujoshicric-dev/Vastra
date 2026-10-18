@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -36,7 +37,20 @@ const NAV_ITEMS = [
 export function DesktopSidebar() {
   const pathname = usePathname();
   const { user, logout, isDemoUser } = useAuth();
-  const { items } = useWardrobe();
+  const { items, profile, subscription } = useWardrobe();
+  const [daysLeft, setDaysLeft] = useState(5);
+
+  useEffect(() => {
+    if (subscription?.trial_end) {
+      const remaining = Math.max(
+        0,
+        Math.ceil((new Date(subscription.trial_end).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+      );
+      setDaysLeft(remaining);
+    }
+  }, [subscription?.trial_end]);
+
+  const displayName = user?.user_metadata?.full_name || profile?.full_name || 'Atharva';
 
   return (
     <aside className="hidden lg:flex w-64 flex-col fixed inset-y-0 left-0 bg-white border-r border-stone-200/80 z-30">
@@ -119,7 +133,7 @@ export function DesktopSidebar() {
           <span className="font-semibold tracking-wide uppercase text-[10px] text-amber-300">
             Pro Free Trial
           </span>
-          <span className="text-[10px] text-stone-400">5 days left</span>
+          <span className="text-[10px] text-stone-400">{daysLeft} days left</span>
         </div>
         <p className="text-stone-300 text-[11px] leading-relaxed mb-2.5">
           All AI outfit combinations unlocked. Then ₹99/month.
@@ -144,12 +158,12 @@ export function DesktopSidebar() {
                 className="w-full h-full object-cover"
               />
             ) : (
-              (user?.user_metadata?.full_name?.[0] || 'A').toUpperCase()
+              (displayName[0] || 'A').toUpperCase()
             )}
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-neutral-900 truncate">
-              {user?.user_metadata?.full_name || 'Atharva'}
+              {displayName}
             </p>
             <p className="text-xs text-stone-400 truncate">{user?.email || 'demo@vastyle.app'}</p>
           </div>

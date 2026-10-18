@@ -32,7 +32,7 @@ interface DailyScheduleItem {
 }
 
 export default function CapsuleTravelPage() {
-  const { items } = useWardrobe();
+  const { items, saveOutfit } = useWardrobe();
 
   // Generator inputs
   const [tripName, setTripName] = useState('48-Hour City Getaway');
@@ -49,6 +49,38 @@ export default function CapsuleTravelPage() {
   const [dailySchedule, setDailySchedule] = useState<DailyScheduleItem[]>([]);
   const [packedItemIds, setPackedItemIds] = useState<Set<string>>(new Set());
   const [copiedSuccess, setCopiedSuccess] = useState(false);
+  const [savedDayNumbers, setSavedDayNumbers] = useState<Set<number>>(new Set());
+  const [isSavingAll, setIsSavingAll] = useState(false);
+
+  const handleSaveDayOutfit = async (day: DailyScheduleItem) => {
+    await saveOutfit({
+      name: `${tripName}: Day ${day.dayNumber} (${day.title})`,
+      occasion: day.occasion,
+      items: day.items,
+      style_match_score: day.score,
+      explanation: day.explanation,
+      is_favorite: false,
+    });
+    setSavedDayNumbers((prev) => new Set([...prev, day.dayNumber]));
+  };
+
+  const handleSaveAllItinerary = async () => {
+    setIsSavingAll(true);
+    for (const day of dailySchedule) {
+      if (!savedDayNumbers.has(day.dayNumber)) {
+        await saveOutfit({
+          name: `${tripName}: Day ${day.dayNumber} (${day.title})`,
+          occasion: day.occasion,
+          items: day.items,
+          style_match_score: day.score,
+          explanation: day.explanation,
+          is_favorite: false,
+        });
+      }
+    }
+    setSavedDayNumbers(new Set(dailySchedule.map((d) => d.dayNumber)));
+    setIsSavingAll(false);
+  };
 
   // Generate Capsule algorithm
   const handleGenerateCapsule = () => {
@@ -507,7 +539,7 @@ export default function CapsuleTravelPage() {
 
               {/* Right Column: Day-by-Day Outfit Itinerary */}
               <div className="lg:col-span-7 space-y-4">
-                <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-stone-200 gap-3">
                   <div>
                     <h3 className="font-bold text-neutral-950 font-serif text-lg flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-stone-800" />
@@ -517,9 +549,26 @@ export default function CapsuleTravelPage() {
                       Curated daily looks using only the {capsuleItems.length} packed items
                     </p>
                   </div>
-                  <span className="text-xs font-semibold bg-stone-100 text-stone-700 px-3 py-1 rounded-full border border-stone-200">
-                    {dailySchedule.length} Days Planned
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold bg-stone-100 text-stone-700 px-3 py-1 rounded-full border border-stone-200">
+                      {dailySchedule.length} Days Planned
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={handleSaveAllItinerary}
+                      isLoading={isSavingAll}
+                      disabled={savedDayNumbers.size === dailySchedule.length}
+                      className="text-xs gap-1.5 bg-neutral-950 hover:bg-neutral-800 text-white"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      <span>
+                        {savedDayNumbers.size === dailySchedule.length
+                          ? 'All Saved to Outfits'
+                          : 'Save All to Outfits'}
+                      </span>
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="space-y-4">
@@ -548,11 +597,35 @@ export default function CapsuleTravelPage() {
                             <Sparkles className="w-3 h-3 text-amber-500" />
                             {day.score}% Match
                           </span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleSaveDayOutfit(day)}
+                            disabled={savedDayNumbers.has(day.dayNumber)}
+                            className="h-7 text-xs px-2.5 text-stone-600 hover:text-neutral-950 hover:bg-stone-100"
+                          >
+                            {savedDayNumbers.has(day.dayNumber) ? (
+                              <span className="text-emerald-600 font-medium flex items-center gap-1">
+                                <Check className="w-3.5 h-3.5" />
+                                Saved
+                              </span>
+                            ) : (
+                              <span>Save Outfit</span>
+                            )}
+                          </Button>
                         </div>
                       </div>
 
                       {/* Items Row */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                      <div
+                        className={`grid gap-2.5 pt-1 ${
+                          day.items.length >= 5
+                            ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+                            : day.items.length === 3
+                            ? 'grid-cols-3'
+                            : 'grid-cols-2 sm:grid-cols-4'
+                        }`}
+                      >
                         {day.items.map((item) => (
                           <div
                             key={item.id}

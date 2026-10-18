@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/lib/auth/authContext';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
@@ -21,7 +21,14 @@ import { formatDate } from '@/lib/utils';
 
 export default function SettingsPage() {
   const { user, logout, isDemoUser, resetPassword } = useAuth();
-  const { profile, styleProfile, subscription, resetDemoData } = useWardrobe();
+  const {
+    profile,
+    styleProfile,
+    subscription,
+    resetDemoData,
+    updateProfile,
+    updateStyleProfile,
+  } = useWardrobe();
 
   const [activeSection, setActiveSection] = useState<'profile' | 'style' | 'subscription' | 'security'>(
     'profile'
@@ -37,6 +44,17 @@ export default function SettingsPage() {
       'Look more stylish, mature and well put together without buying unnecessary clothes.'
   );
 
+  useEffect(() => {
+    if (profile.full_name) setFullName(profile.full_name);
+  }, [profile.full_name]);
+
+  useEffect(() => {
+    if (styleProfile.age) setAge(styleProfile.age);
+    if (styleProfile.height_cm) setHeightCm(styleProfile.height_cm);
+    if (styleProfile.build) setBuild(styleProfile.build);
+    if (styleProfile.style_goal) setStyleGoal(styleProfile.style_goal);
+  }, [styleProfile]);
+
   // Password State
   const [newPassword, setNewPassword] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState(false);
@@ -47,11 +65,27 @@ export default function SettingsPage() {
   const [upgradeSuccess, setUpgradeSuccess] = useState(false);
 
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [styleSaveSuccess, setStyleSaveSuccess] = useState(false);
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    await updateProfile({ full_name: fullName });
+    await updateStyleProfile({
+      age: Number(age),
+      height_cm: Number(heightCm),
+    });
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 2500);
+  };
+
+  const handleSaveStyle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await updateStyleProfile({
+      build,
+      style_goal: styleGoal,
+    });
+    setStyleSaveSuccess(true);
+    setTimeout(() => setStyleSaveSuccess(false), 2500);
   };
 
   const handlePasswordUpdate = async (e: React.FormEvent) => {
@@ -219,7 +253,10 @@ export default function SettingsPage() {
 
             {/* STYLE & BODY PREFERENCES */}
             {activeSection === 'style' && (
-              <div className="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-xs space-y-6">
+              <form
+                onSubmit={handleSaveStyle}
+                className="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-xs space-y-6"
+              >
                 <h3 className="text-lg font-bold text-neutral-950 font-serif">
                   Style & Silhouette Preferences
                 </h3>
@@ -266,7 +303,19 @@ export default function SettingsPage() {
                     </div>
                   </div>
                 </div>
-              </div>
+
+                <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
+                  <Button type="submit" variant="primary" size="md">
+                    Save Style Preferences
+                  </Button>
+                  {styleSaveSuccess && (
+                    <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Saved successfully
+                    </span>
+                  )}
+                </div>
+              </form>
             )}
 
             {/* SUBSCRIPTION & BILLING */}

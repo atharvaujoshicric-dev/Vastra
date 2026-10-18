@@ -4,23 +4,78 @@ import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { OutfitCard } from '@/components/outfits/OutfitCard';
+import { SwapItemModal } from '@/components/stylist/SwapItemModal';
 import { Button } from '@/components/ui/button';
 import { getWardrobeImage } from '@/lib/wardrobe/imageHelper';
 import { WardrobeImage } from '@/components/ui/WardrobeImage';
+import { Outfit, WardrobeItem } from '@/types';
+import { scoreOutfit, explainOutfit } from '@/lib/ai/stylist';
 import {
   Calendar as CalendarIcon,
   Layers,
   Heart,
-  Trash2,
   Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function OutfitsPage() {
-  const { outfits, outfitHistory, deleteOutfit } = useWardrobe();
+  const { outfits, outfitHistory, deleteOutfit, updateOutfit } = useWardrobe();
   const [activeTab, setActiveTab] = useState<'saved' | 'calendar' | 'favorites'>('saved');
 
+  // Swapping modal state
+  const [swapModalState, setSwapModalState] = useState<{
+    isOpen: boolean;
+    outfit: Outfit | null;
+    category: string;
+  }>({
+    isOpen: false,
+    outfit: null,
+    category: 'tops',
+  });
+
   const favoriteOutfits = outfits.filter((o) => o.is_favorite);
+
+  const handleOpenSwap = (outfit: Outfit, slot: string) => {
+    setSwapModalState({
+      isOpen: true,
+      outfit,
+      category: slot || 'tops',
+    });
+  };
+
+  const handleSwapItem = (outfitId: string, category: string, newItem: WardrobeItem) => {
+    const targetOutfit = outfits.find((o) => o.id === outfitId);
+    if (!targetOutfit) return;
+
+    const currentItems = targetOutfit.items || [];
+    const hasCat = currentItems.some(
+      (i) => i.category.toLowerCase() === category.toLowerCase()
+    );
+    const updatedItems = hasCat
+      ? currentItems.map((i) =>
+          i.category.toLowerCase() === category.toLowerCase() ? newItem : i
+        )
+      : [...currentItems, newItem];
+
+    const scoreBreakdown = scoreOutfit(updatedItems, {
+      occasion: targetOutfit.occasion || 'Smart Casual',
+      style: targetOutfit.style || 'Smart Casual',
+      formality: 6,
+    });
+
+    const updatedExplanation = explainOutfit(
+      updatedItems,
+      targetOutfit.occasion || 'Smart Casual',
+      targetOutfit.style || 'Smart Casual'
+    );
+
+    updateOutfit(outfitId, {
+      items: updatedItems,
+      style_match_score: scoreBreakdown.totalScore,
+      color_harmony_score: scoreBreakdown.colorHarmony,
+      explanation: updatedExplanation,
+    });
+  };
 
   return (
     <AppLayout>
@@ -92,23 +147,30 @@ export default function OutfitsPage() {
         {/* TAB 1: SAVED OUTFITS */}
         {activeTab === 'saved' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {outfits.map((outfit) => (
-              <div key={outfit.id} className="relative group">
-                <OutfitCard outfit={outfit} isSaved={true} />
-                <button
-                  onClick={() => {
-                    if (confirm('Delete this outfit from saved collection?')) {
-                      deleteOutfit(outfit.id);
-                    }
-                  }}
-                  className="absolute bottom-4 right-4 text-stone-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition-colors text-xs flex items-center gap-1 z-10"
-                  title="Delete outfit"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Delete</span>
-                </button>
+            {outfits.length > 0 ? (
+              outfits.map((outfit) => (
+                <OutfitCard
+                  key={outfit.id}
+                  outfit={outfit}
+                  isSaved={true}
+                  onDelete={() => deleteOutfit(outfit.id)}
+                  onChangeItem={(slot) => handleOpenSwap(outfit, slot)}
+                />
+              ))
+            ) : (
+              <div className="col-span-2 bg-white rounded-2xl border border-dashed border-stone-300 p-12 text-center">
+                <Layers className="w-8 h-8 text-stone-300 mx-auto mb-2" />
+                <h4 className="text-sm font-bold text-neutral-900">No saved outfits yet</h4>
+                <p className="text-xs text-stone-500 mt-1">
+                  Generate looks in the AI Stylist and save your favorite combinations.
+                </p>
+                <Link href="/stylist" className="inline-block mt-4">
+                  <Button size="sm" variant="primary">
+                    Go to AI Stylist
+                  </Button>
+                </Link>
               </div>
-            ))}
+            )}
           </div>
         )}
 
@@ -192,7 +254,13 @@ export default function OutfitsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {favoriteOutfits.length > 0 ? (
               favoriteOutfits.map((outfit) => (
-                <OutfitCard key={outfit.id} outfit={outfit} isSaved={true} />
+                <OutfitCard
+                  key={outfit.id}
+                  outfit={outfit}
+                  isSaved={true}
+                  onDelete={() => deleteOutfit(outfit.id)}
+                  onChangeItem={(slot) => handleOpenSwap(outfit, slot)}
+                />
               ))
             ) : (
               <div className="col-span-2 bg-white rounded-2xl border border-dashed border-stone-300 p-12 text-center">
@@ -205,6 +273,15 @@ export default function OutfitsPage() {
             )}
           </div>
         )}
+
+        {/* Swap item modal for saved looks */}
+        <SwapItemModal
+          isOpen={swapModalState.isOpen}
+          onClose={() => setSwapModalState((prev) => ({ ...prev, isOpen: false }))}
+          outfit={swapModalState.outfit}
+          initialCategory={swapModalState.category}
+          onSwapItem={handleSwapItem}
+        />
       </div>
     </AppLayout>
   );

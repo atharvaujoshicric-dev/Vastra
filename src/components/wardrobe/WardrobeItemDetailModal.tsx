@@ -29,6 +29,7 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Edit form state
   const [formData, setFormData] = useState({
@@ -50,6 +51,7 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
   if (item && item.id !== prevItemId) {
     setPrevItemId(item.id);
     setIsEditing(false);
+    setShowDeleteConfirm(false);
   }
 
   if (!item) return null;
@@ -61,13 +63,12 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
   // Count outfits containing this item
   const outfitsWithItem = outfits.filter((o) => o.items?.some((i) => i.id === item.id));
 
-  const handleDelete = async () => {
-    if (confirm(`Remove "${item.name}" from your wardrobe?`)) {
-      setIsDeleting(true);
-      await deleteItem(item.id);
-      setIsDeleting(false);
-      onClose();
-    }
+  const handleConfirmDelete = async () => {
+    setIsDeleting(true);
+    await deleteItem(item.id);
+    setIsDeleting(false);
+    setShowDeleteConfirm(false);
+    onClose();
   };
 
   const handleStartEdit = () => {
@@ -468,14 +469,43 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
             </div>
           )}
 
-          {/* Action Buttons (shown only in view mode) */}
-          {!isEditing && (
+          {/* Delete Confirmation Prompt */}
+          {showDeleteConfirm && (
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in pt-3 mt-3">
+              <div className="flex items-center gap-2 text-xs text-rose-950 font-medium">
+                <Trash2 className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>Remove this garment? Outfits containing it will be automatically updated.</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 justify-end">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  disabled={isDeleting}
+                  className="h-8 text-xs px-3 bg-white hover:bg-stone-50"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={handleConfirmDelete}
+                  isLoading={isDeleting}
+                  className="h-8 text-xs px-3 bg-rose-600 hover:bg-rose-700 text-white"
+                >
+                  Yes, Remove
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons (shown only in view mode when not confirming delete) */}
+          {!isEditing && !showDeleteConfirm && (
             <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3 pt-3 sm:pt-4 border-t border-stone-200">
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={handleDelete}
-                isLoading={isDeleting}
+                onClick={() => setShowDeleteConfirm(true)}
                 className="gap-1.5 text-xs h-9 justify-center"
               >
                 <Trash2 className="w-3.5 h-3.5" />

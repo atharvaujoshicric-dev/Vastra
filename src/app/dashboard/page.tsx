@@ -21,7 +21,6 @@ import {
   Lightbulb,
   ChevronRight,
 } from 'lucide-react';
-import { AddClothingModal } from '@/components/wardrobe/AddClothingModal';
 import { WardrobeItemDetailModal } from '@/components/wardrobe/WardrobeItemDetailModal';
 import { WardrobeItem } from '@/types';
 
@@ -32,9 +31,9 @@ export default function DashboardPage() {
     outfits,
     styleProfile,
     markOutfitWorn,
+    openAddModal,
   } = useWardrobe();
 
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<WardrobeItem | null>(null);
   const [isWornTodaySuccess, setIsWornTodaySuccess] = useState(false);
   const [todayOutfitIndex, setTodayOutfitIndex] = useState(0);
@@ -150,8 +149,16 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Garment Visual Collage (4 items) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 my-4 sm:my-6">
+              {/* Garment Visual Collage */}
+              <div
+                className={`grid gap-2 sm:gap-4 my-4 sm:my-6 ${
+                  (currentTodayOutfit.items?.length || 0) >= 5
+                    ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+                    : (currentTodayOutfit.items?.length || 0) === 3
+                    ? 'grid-cols-3'
+                    : 'grid-cols-2 sm:grid-cols-4'
+                }`}
+              >
                 {currentTodayOutfit.items?.map((item) => (
                   <div
                     key={item.id}
@@ -220,7 +227,7 @@ export default function DashboardPage() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <button
-              onClick={() => setIsAddModalOpen(true)}
+              onClick={openAddModal}
               className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-stone-200/80 hover:border-neutral-900 hover:shadow-xs transition-all text-left group"
             >
               <div className="w-10 h-10 rounded-xl bg-stone-100 group-hover:bg-neutral-950 group-hover:text-white text-neutral-900 flex items-center justify-center shrink-0 transition-colors">
@@ -511,7 +518,6 @@ export default function DashboardPage() {
       </div>
 
       {/* Modals */}
-      <AddClothingModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />
       <WardrobeItemDetailModal
         item={selectedItem}
         isOpen={Boolean(selectedItem)}

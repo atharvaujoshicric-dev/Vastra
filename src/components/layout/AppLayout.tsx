@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { DesktopSidebar } from './DesktopSidebar';
 import { MobileBottomNav } from './MobileBottomNav';
@@ -8,10 +8,11 @@ import { AppHeader } from './AppHeader';
 import { AddClothingModal } from '@/components/wardrobe/AddClothingModal';
 import { StylistChatModal } from '@/components/stylist/StylistChatModal';
 import { useAuth } from '@/lib/auth/authContext';
+import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const { user, isLoading } = useAuth();
+  const { isAddModalOpen, openAddModal, closeAddModal } = useWardrobe();
   const router = useRouter();
 
   // Route protection
@@ -43,7 +44,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-64 flex flex-col min-h-screen min-w-0 w-full overflow-x-hidden">
-        <AppHeader onOpenAddModal={() => setIsAddModalOpen(true)} />
+        <AppHeader onOpenAddModal={openAddModal} />
 
         <main className="flex-1 pb-28 lg:pb-12 max-w-7xl w-full mx-auto px-3.5 sm:px-8 py-4 sm:py-6 min-w-0 overflow-x-hidden">
           {children}
@@ -53,10 +54,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <MobileBottomNav />
       </div>
 
-      {/* Add Clothing Flow Modal */}
+      {/* Unified Add Clothing Flow Modal */}
       <AddClothingModal
         isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
+        onClose={closeAddModal}
       />
 
       {/* Floating Interactive AI Stylist Assistant */}

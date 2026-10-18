@@ -8,6 +8,7 @@ interface ChatMessage {
 interface ChatRequestBody {
   messages: ChatMessage[];
   wardrobeContext?: {
+    userName?: string;
     totalItems: number;
     categories: Record<string, string[]>;
     styleProfile?: {
@@ -176,7 +177,9 @@ Keep the tone editorial, confident, concise, and helpful. Use clean bullet point
 
 ✨ **Outcome:** These 8 pieces produce **12 distinct outfit combinations**, easily covering daytime exploration, business dinners, and casual evening lounges without luggage bulk!`;
     } else {
-      reply = `Based on your style profile (**Atharva**, 27, Smart Casual & Minimalist aesthetic):
+      const clientName = wardrobeContext?.userName || 'Atharva';
+      const count = wardrobeContext?.totalItems || 35;
+      reply = `Based on your style profile (**${clientName}**, ${count} digitized wardrobe items, Smart Casual & Minimalist aesthetic):
 
 🎯 **Wardrobe Analysis Insight:**
 You have exceptional neutral foundational pieces (Black, White, Navy, Olive, and Beige). Your wardrobe versatility score is **82/100**.

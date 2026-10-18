@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, Send, X, Bot, User, RefreshCw, MessageSquare } from 'lucide-react';
+import { Sparkles, Send, X, Bot, User, RefreshCw, MessageSquare, Trash2 } from 'lucide-react';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
+import { useAuth } from '@/lib/auth/authContext';
 
 interface Message {
   id: string;
@@ -25,21 +26,51 @@ function generateMsgId(prefix: string): string {
   return `${prefix}-${globalMsgCounter}`;
 }
 
+function renderFormattedMessage(content: string) {
+  const lines = content.split('\n');
+
+  return lines.map((line, idx) => {
+    if (!line.trim()) {
+      return <div key={idx} className="h-2" />;
+    }
+
+    // Split by **bold** regex
+    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+
+    return (
+      <div key={idx} className="leading-relaxed">
+        {parts.map((part, pIdx) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return (
+              <strong key={pIdx} className="font-semibold text-neutral-950">
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          return <span key={pIdx}>{part}</span>;
+        })}
+      </div>
+    );
+  });
+}
+
 export function StylistChatModal() {
   const [isOpen, setIsOpen] = useState(false);
-  const { items } = useWardrobe();
+  const { items, profile } = useWardrobe();
+  const { user } = useAuth();
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      content:
-        'Hello Atharva 👋 I am your VASTYLE AI Stylist. I have scanned your 35 wardrobe items. Ask me for outfit formulas, occasion styling, color pairing rules, or how to maximize pieces you already own!',
-      timestamp: 'Just now',
-    },
-  ]);
+  const userName = user?.user_metadata?.full_name || profile?.full_name || 'Atharva';
+
+  const initialGreeting: Message = {
+    id: 'welcome',
+    role: 'assistant',
+    content: `Hello ${userName} 👋 I am your VASTYLE AI Stylist. I have scanned your ${items.length} wardrobe items. Ask me for outfit formulas, occasion styling, color pairing rules, or how to maximize pieces you already own!`,
+    timestamp: 'Just now',
+  };
+
+  const [messages, setMessages] = useState<Message[]>([initialGreeting]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -52,6 +83,17 @@ export function StylistChatModal() {
       scrollToBottom();
     }
   }, [messages, isOpen]);
+
+  const handleClearChat = () => {
+    setMessages([
+      {
+        id: `welcome-${Date.now()}`,
+        role: 'assistant',
+        content: `Chat history refreshed. How can I help you style your ${items.length} garments today?`,
+        timestamp: 'Just now',
+      },
+    ]);
+  };
 
   const handleSend = async (messageText?: string) => {
     const textToSend = messageText || input;
@@ -70,6 +112,7 @@ export function StylistChatModal() {
 
     try {
       const wardrobeContext = {
+        userName,
         totalItems: items.length,
         categories: {
           tops: items.filter((i) => i.category === 'tops').map((i) => i.name),
@@ -153,16 +196,26 @@ export function StylistChatModal() {
                       Live
                     </span>
                   </h3>
-                  <p className="text-[11px] text-stone-400">Trained on your 35 digitized items</p>
+                  <p className="text-[11px] text-stone-400">Trained on your {items.length} digitized items</p>
                 </div>
               </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center text-stone-300 hover:text-white transition-colors"
-                aria-label="Close Chat"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleClearChat}
+                  className="p-1.5 rounded-lg text-stone-400 hover:text-white hover:bg-stone-800 transition-colors"
+                  title="Clear conversation"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center text-stone-300 hover:text-white transition-colors"
+                  aria-label="Close Chat"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Quick Prompts Bar */}
@@ -199,10 +252,14 @@ export function StylistChatModal() {
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
                       msg.role === 'user'
                         ? 'bg-stone-900 text-white rounded-br-none shadow-md'
-                        : 'bg-white text-stone-800 border border-stone-200 rounded-bl-none shadow-sm whitespace-pre-line'
+                        : 'bg-white text-stone-800 border border-stone-200 rounded-bl-none shadow-sm'
                     }`}
                   >
-                    {msg.content}
+                    {msg.role === 'assistant' ? (
+                      <div>{renderFormattedMessage(msg.content)}</div>
+                    ) : (
+                      <div className="whitespace-pre-line">{msg.content}</div>
+                    )}
                     <div
                       className={`text-[10px] mt-1.5 ${
                         msg.role === 'user' ? 'text-stone-400 text-right' : 'text-stone-400 text-left'

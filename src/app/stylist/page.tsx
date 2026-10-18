@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { generateOutfits, scoreOutfit, explainOutfit } from '@/lib/ai/stylist';
@@ -38,8 +39,9 @@ const STYLES = [
 
 const WEATHERS = ['Warm & Sunny', 'Mild', 'Cool / Breezy', 'Cold', 'Rainy'];
 
-export default function StylistPage() {
+function StylistContent() {
   const { items, saveOutfit } = useWardrobe();
+  const searchParams = useSearchParams();
   const [activeMode, setActiveMode] = useState<'generator' | 'canvas' | 'travel'>('generator');
 
   // Generator Options
@@ -48,6 +50,32 @@ export default function StylistPage() {
   const [weather, setWeather] = useState('Mild');
   const [formality, setFormality] = useState(6);
   const [experimentLevel, setExperimentLevel] = useState<'safe' | 'balanced' | 'adventurous'>('balanced');
+
+  // Sync search parameters from URL (e.g. ?mode=canvas, ?occasion=formal, ?style=minimal)
+  useEffect(() => {
+    const modeParam = searchParams.get('mode');
+    if (modeParam === 'canvas' || modeParam === 'travel' || modeParam === 'generator') {
+      setActiveMode(modeParam);
+    }
+
+    const occasionParam = searchParams.get('occasion');
+    if (occasionParam) {
+      const match = OCCASIONS.find((o) => o.toLowerCase() === occasionParam.toLowerCase());
+      if (match) setOccasion(match);
+    }
+
+    const styleParam = searchParams.get('style');
+    if (styleParam) {
+      const match = STYLES.find((s) => s.toLowerCase() === styleParam.toLowerCase());
+      if (match) setStyle(match);
+    }
+
+    const weatherParam = searchParams.get('weather');
+    if (weatherParam) {
+      const match = WEATHERS.find((w) => w.toLowerCase().includes(weatherParam.toLowerCase()));
+      if (match) setWeather(match);
+    }
+  }, [searchParams]);
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [recommendations, setRecommendations] = useState<GeneratedOutfit[]>([]);
@@ -381,5 +409,23 @@ export default function StylistPage() {
         />
       </div>
     </AppLayout>
+  );
+}
+
+export default function StylistPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-stone-50/50 flex items-center justify-center p-8">
+          <div className="animate-pulse space-y-4 max-w-xl w-full">
+            <div className="h-8 bg-stone-200 rounded-lg w-1/3" />
+            <div className="h-4 bg-stone-200 rounded w-2/3" />
+            <div className="h-64 bg-stone-200 rounded-2xl" />
+          </div>
+        </div>
+      }
+    >
+      <StylistContent />
+    </Suspense>
   );
 }

@@ -232,6 +232,62 @@ export default function LearnPage() {
                     );
                   })}
                 </div>
+
+                {showQuizResult && (
+                  <div className="mt-4 p-4 rounded-2xl animate-in fade-in space-y-3 bg-stone-50 border border-stone-200">
+                    <div className="flex items-start gap-2.5">
+                      {quizAnswer === selectedLesson.correct_option_index ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                      ) : (
+                        <X className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <h5 className="text-xs font-bold text-neutral-950">
+                          {quizAnswer === selectedLesson.correct_option_index
+                            ? 'Spot on! Correct answer.'
+                            : `Not quite. The correct answer was "${
+                                selectedLesson.quiz_options?.[
+                                  selectedLesson.correct_option_index ?? 0
+                                ]
+                              }".`}
+                        </h5>
+                        <p className="text-xs text-stone-600 mt-1 leading-relaxed">
+                          {selectedLesson.simple_rule}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-stone-200 flex items-center justify-between">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setQuizAnswer(null);
+                          setShowQuizResult(false);
+                        }}
+                        className="text-xs text-stone-600 hover:text-neutral-950"
+                      >
+                        Try Again
+                      </Button>
+
+                      {lessons.findIndex((l) => l.id === selectedLesson.id) < lessons.length - 1 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const nextIndex = lessons.findIndex((l) => l.id === selectedLesson.id) + 1;
+                            if (lessons[nextIndex]) {
+                              handleSelectLesson(lessons[nextIndex]);
+                            }
+                          }}
+                          className="text-xs"
+                        >
+                          Next Lesson →
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
