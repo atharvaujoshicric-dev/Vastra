@@ -5,10 +5,9 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth/authContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Sparkles } from 'lucide-react';
 
 export default function SignupPage() {
-  const { signup, loginAsDemo } = useAuth();
+  const { signup } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -122,20 +121,6 @@ export default function SignupPage() {
               Create Account
             </Button>
           </form>
-
-          <div className="mt-6 pt-5 border-t border-stone-100 text-center">
-            <span className="text-xs text-stone-400 block mb-2">Or bypass signup:</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={loginAsDemo}
-              className="w-full gap-2 text-xs"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>Explore Demo Account (1-Click)</span>
-            </Button>
-          </div>
         </div>
       </div>
     </div>

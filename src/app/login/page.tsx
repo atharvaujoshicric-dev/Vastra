@@ -5,11 +5,10 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth/authContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Sparkles, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 
 export default function LoginPage() {
-  const { login, loginAsDemo, isLoading } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -24,11 +23,6 @@ export default function LoginPage() {
       setError(result.error);
     }
     setIsSubmitting(false);
-  };
-
-  const handleDemoClick = async () => {
-    setError('');
-    await loginAsDemo();
   };
 
   return (
@@ -54,35 +48,6 @@ export default function LoginPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        {/* DEMO CALLOUT BUTTON */}
-        <div className="mb-4 p-4 rounded-2xl bg-gradient-to-r from-stone-900 to-neutral-950 text-white border border-stone-800 shadow-md">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs uppercase tracking-widest text-amber-300 font-bold font-mono">
-              INSTANT EXPLORATION
-            </span>
-            <Badge variant="editorial" className="bg-amber-400 text-neutral-950">
-              Ready to Test
-            </Badge>
-          </div>
-          <p className="text-xs text-stone-300 leading-relaxed mb-3">
-            Want to immediately see the 37-item wardrobe, style scores, and AI outfit recommendations?
-          </p>
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={handleDemoClick}
-            isLoading={isLoading}
-            className="w-full bg-amber-400 text-neutral-950 hover:bg-amber-300 font-bold border-amber-400 shadow-sm"
-          >
-            <Sparkles className="w-4 h-4 mr-2" />
-            <span>Try Demo Account (Atharva)</span>
-          </Button>
-          <div className="mt-2 text-[10px] text-stone-400 text-center font-mono">
-            demo@vastyle.app • Demo@12345
-          </div>
-        </div>
-
         {/* Regular Login Form */}
         <div className="bg-white py-8 px-6 shadow-sm rounded-3xl border border-stone-200/90 sm:px-8">
           <form className="space-y-4" onSubmit={handleSubmit}>

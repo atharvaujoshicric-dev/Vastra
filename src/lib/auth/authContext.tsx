@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { DEMO_PROFILE, DEMO_USER_ID } from '@/lib/wardrobe/sampleData';
+import { DEMO_USER_ID } from '@/lib/wardrobe/sampleData';
 import { trackEvent } from '@/lib/analytics/events';
 
 function generateUserId(): string {
@@ -15,9 +15,22 @@ export interface AuthUser {
   email: string;
   user_metadata?: {
     full_name?: string;
+    phone_number?: string;
     avatar_url?: string;
+    plan?: string;
   };
 }
+
+export const PRIMARY_USER: AuthUser = {
+  id: DEMO_USER_ID,
+  email: 'atharvaujoshi@gmail.com',
+  user_metadata: {
+    full_name: 'Atharva Joshi',
+    phone_number: '9552334444',
+    avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    plan: 'free',
+  },
+};
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -57,11 +70,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Check local storage for demo or active session
+        // Check local storage for active session
         if (typeof window !== 'undefined') {
           const stored = localStorage.getItem(AUTH_STORAGE_KEY);
           if (stored) {
             setUser(JSON.parse(stored));
+          } else {
+            // Default to Atharva Joshi account
+            setUser(PRIMARY_USER);
+            localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(PRIMARY_USER));
           }
         }
       } catch {
@@ -76,11 +93,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string): Promise<{ error?: string }> => {
     setIsLoading(true);
+    const cleanEmail = email.trim().toLowerCase();
 
-    // If matches demo credentials, immediately login as demo
-    if (email.toLowerCase() === 'demo@vastyle.app' && password === 'Demo@12345') {
-      await loginAsDemo();
-      return {};
+    // Check Atharva Joshi primary account credentials
+    if (cleanEmail === 'atharvaujoshi@gmail.com') {
+      if (password === 'Atharva@123') {
+        setUser(PRIMARY_USER);
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(PRIMARY_USER));
+        trackEvent('login', { userId: PRIMARY_USER.id });
+        setIsLoading(false);
+        router.push('/dashboard');
+        return {};
+      } else {
+        setIsLoading(false);
+        return { error: 'Incorrect password for atharvaujoshi@gmail.com' };
+      }
     }
 
     const supabase = createClient();
@@ -174,19 +201,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginAsDemo = async (): Promise<void> => {
     setIsLoading(true);
-    const demoUser: AuthUser = {
-      id: DEMO_USER_ID,
-      email: DEMO_PROFILE.email,
-      user_metadata: {
-        full_name: DEMO_PROFILE.full_name,
-        avatar_url: DEMO_PROFILE.avatar_url || '',
-      },
-    };
-    setUser(demoUser);
+    setUser(PRIMARY_USER);
     if (typeof window !== 'undefined') {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(demoUser));
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(PRIMARY_USER));
     }
-    trackEvent('login', { userId: DEMO_USER_ID, role: 'demo' });
+    trackEvent('login', { userId: PRIMARY_USER.id });
     setIsLoading(false);
     router.push('/dashboard');
   };
@@ -223,7 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   };
 
-  const isDemoUser = user?.id === DEMO_USER_ID || user?.email === 'demo@vastyle.app';
+  const isDemoUser = false;
 
   return (
     <AuthContext.Provider

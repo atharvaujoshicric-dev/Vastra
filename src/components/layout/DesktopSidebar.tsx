@@ -1,6 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -36,21 +35,10 @@ const NAV_ITEMS = [
 
 export function DesktopSidebar() {
   const pathname = usePathname();
-  const { user, logout, isDemoUser } = useAuth();
-  const { items, profile, subscription } = useWardrobe();
-  const [daysLeft, setDaysLeft] = useState(5);
+  const { user, logout } = useAuth();
+  const { items, profile } = useWardrobe();
 
-  useEffect(() => {
-    if (subscription?.trial_end) {
-      const remaining = Math.max(
-        0,
-        Math.ceil((new Date(subscription.trial_end).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-      );
-      setDaysLeft(remaining);
-    }
-  }, [subscription?.trial_end]);
-
-  const displayName = user?.user_metadata?.full_name || profile?.full_name || 'Atharva';
+  const displayName = user?.user_metadata?.full_name || profile?.full_name || 'Atharva Joshi';
 
   return (
     <aside className="hidden lg:flex w-64 flex-col fixed inset-y-0 left-0 bg-white border-r border-stone-200/80 z-30">
@@ -69,11 +57,6 @@ export function DesktopSidebar() {
             </span>
           </div>
         </Link>
-        {isDemoUser && (
-          <span className="text-[10px] font-semibold bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full border border-stone-200">
-            DEMO
-          </span>
-        )}
       </div>
 
       {/* Navigation Links */}
@@ -127,22 +110,24 @@ export function DesktopSidebar() {
         })}
       </div>
 
-      {/* Trial Status Card */}
-      <div className="p-4 mx-3 mb-3 rounded-xl bg-gradient-to-br from-stone-900 to-neutral-950 text-white text-xs shadow-md">
+      {/* Account Tier Card */}
+      <div className="p-4 mx-3 mb-3 rounded-2xl bg-gradient-to-br from-stone-900 to-neutral-950 text-white text-xs shadow-md border border-stone-800">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="font-semibold tracking-wide uppercase text-[10px] text-amber-300">
-            Pro Free Trial
+          <span className="font-semibold tracking-wide uppercase text-[10px] text-amber-300 font-mono">
+            FREE LIFETIME PLAN
           </span>
-          <span className="text-[10px] text-stone-400">{daysLeft} days left</span>
+          <span className="text-[9px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">
+            Active
+          </span>
         </div>
-        <p className="text-stone-300 text-[11px] leading-relaxed mb-2.5">
-          All AI outfit combinations unlocked. Then ₹99/month.
+        <p className="text-stone-300 text-[11px] leading-relaxed mb-2">
+          Full unlimited access to AI Stylist, wardrobe studio, and capsule planner.
         </p>
         <Link
           href="/settings"
-          className="inline-block text-[11px] font-semibold text-white underline underline-offset-4 hover:text-amber-300 transition-colors"
+          className="inline-block text-[11px] font-semibold text-stone-300 hover:text-white transition-colors"
         >
-          Manage Plan →
+          View Account Settings →
         </Link>
       </div>
 
@@ -165,7 +150,7 @@ export function DesktopSidebar() {
             <p className="text-sm font-semibold text-neutral-900 truncate">
               {displayName}
             </p>
-            <p className="text-xs text-stone-400 truncate">{user?.email || 'demo@vastyle.app'}</p>
+            <p className="text-xs text-stone-400 truncate">{user?.email || 'atharvaujoshi@gmail.com'}</p>
           </div>
         </div>
         <button

@@ -7,25 +7,19 @@ import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { createCheckoutSession } from '@/lib/payments/service';
 import {
   User,
   CreditCard,
   Lock,
   Sparkles,
   CheckCircle2,
-  ExternalLink,
-  RefreshCw,
 } from 'lucide-react';
-import { formatDate } from '@/lib/utils';
 
 export default function SettingsPage() {
-  const { user, logout, isDemoUser, resetPassword } = useAuth();
+  const { user, logout, resetPassword } = useAuth();
   const {
     profile,
     styleProfile,
-    subscription,
-    resetDemoData,
     updateProfile,
     updateStyleProfile,
   } = useWardrobe();
@@ -35,7 +29,10 @@ export default function SettingsPage() {
   );
 
   // Profile Form State
-  const [fullName, setFullName] = useState(profile.full_name || 'Atharva');
+  const [fullName, setFullName] = useState(profile.full_name || 'Atharva Joshi');
+  const [phoneNumber, setPhoneNumber] = useState(
+    profile.phone_number || (user?.user_metadata?.phone_number as string) || '9552334444'
+  );
   const [age, setAge] = useState(styleProfile.age || 27);
   const [heightCm, setHeightCm] = useState(styleProfile.height_cm || 173);
   const [build, setBuild] = useState(styleProfile.build || 'Average');
@@ -46,7 +43,8 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (profile.full_name) setFullName(profile.full_name);
-  }, [profile.full_name]);
+    if (profile.phone_number) setPhoneNumber(profile.phone_number);
+  }, [profile.full_name, profile.phone_number]);
 
   useEffect(() => {
     if (styleProfile.age) setAge(styleProfile.age);
@@ -60,16 +58,12 @@ export default function SettingsPage() {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState('');
 
-  // Subscription state
-  const [isUpgrading, setIsUpgrading] = useState(false);
-  const [upgradeSuccess, setUpgradeSuccess] = useState(false);
-
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [styleSaveSuccess, setStyleSaveSuccess] = useState(false);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updateProfile({ full_name: fullName });
+    await updateProfile({ full_name: fullName, phone_number: phoneNumber });
     await updateStyleProfile({
       age: Number(age),
       height_cm: Number(heightCm),
@@ -102,22 +96,6 @@ export default function SettingsPage() {
       setNewPassword('');
       setPasswordError('');
       setTimeout(() => setPasswordSuccess(false), 3000);
-    }
-  };
-
-  const handleManageSubscription = async () => {
-    setIsUpgrading(true);
-    try {
-      await createCheckoutSession(
-        user?.id || 'demo-user',
-        user?.email || 'demo@vastyle.app'
-      );
-      setUpgradeSuccess(true);
-      setTimeout(() => setUpgradeSuccess(false), 3500);
-    } catch {
-      // Error
-    } finally {
-      setIsUpgrading(false);
     }
   };
 
@@ -163,20 +141,6 @@ export default function SettingsPage() {
                 </button>
               );
             })}
-
-            {isDemoUser && (
-              <div className="pt-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={resetDemoData}
-                  className="w-full text-xs text-stone-600 hover:text-neutral-950 gap-1.5"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Reset Demo Wardrobe Data</span>
-                </Button>
-              </div>
-            )}
           </div>
 
           {/* Settings Content Area */}
@@ -205,11 +169,27 @@ export default function SettingsPage() {
                     </label>
                     <Input
                       disabled
-                      value={user?.email || 'demo@vastyle.app'}
+                      value={user?.email || profile.email || 'atharvaujoshi@gmail.com'}
                       className="text-xs bg-stone-50 text-stone-400"
                     />
                     <span className="text-[11px] text-stone-400 mt-1 block">
-                      Email is authenticated via Supabase Auth
+                      Primary authenticated email
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-stone-700 block mb-1.5">
+                      Mobile Number
+                    </label>
+                    <Input
+                      type="tel"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder="e.g. 9552334444"
+                      className="text-xs"
+                    />
+                    <span className="text-[11px] text-stone-400 mt-1 block">
+                      Used for WhatsApp style delivery & notifications
                     </span>
                   </div>
 
@@ -326,52 +306,39 @@ export default function SettingsPage() {
                     Subscription & Billing
                   </h3>
                   <Badge variant="success" className="uppercase font-bold text-[10px]">
-                    {subscription.status}
+                    Active Free Tier
                   </Badge>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-gradient-to-br from-stone-900 to-neutral-950 text-white space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs uppercase tracking-wider text-amber-300 font-bold font-mono">
-                      CURRENT PLAN: PRO TRIAL
+                      CURRENT PLAN: VASTYLE FREE LIFETIME
                     </span>
-                    <span className="text-xs text-stone-300">7-Day Free Trial</span>
+                    <span className="text-xs text-emerald-300 font-semibold bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                      Active Forever
+                    </span>
                   </div>
 
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-serif">₹99</span>
-                    <span className="text-stone-400 text-xs">/ month after trial</span>
+                    <span className="text-3xl font-bold font-serif">₹0</span>
+                    <span className="text-stone-400 text-xs">/ lifetime free</span>
                   </div>
 
                   <p className="text-xs text-stone-300 leading-relaxed">
-                    Full access to AI Stylist generator, unlimited photo uploads, wardrobe audit,
-                    and gap analysis.
+                    Permanent full access to AI Stylist generator, unlimited garment uploads, wardrobe audits,
+                    travel packing studio, and personalized gap analysis.
                   </p>
 
                   <div className="pt-2 text-[11px] text-stone-400 border-t border-white/10 flex justify-between">
-                    <span>Trial Ends: {formatDate(subscription.trial_end)}</span>
-                    <span>Renewal: {formatDate(subscription.current_period_end)}</span>
+                    <span>Account: {user?.email || profile.email || 'atharvaujoshi@gmail.com'}</span>
+                    <span>Status: Fully Unlocked</span>
                   </div>
                 </div>
 
-                <div className="pt-2">
-                  <Button
-                    variant="primary"
-                    size="md"
-                    onClick={handleManageSubscription}
-                    isLoading={isUpgrading}
-                    className="gap-2"
-                  >
-                    <span>Manage Subscription</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Button>
-
-                  {upgradeSuccess && (
-                    <p className="text-xs text-emerald-600 font-semibold mt-2 flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" />
-                      Mock subscription session validated. Pro features remain active.
-                    </p>
-                  )}
+                <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-600 space-y-1">
+                  <p className="font-semibold text-neutral-900">Your account is granted lifetime free access.</p>
+                  <p>No billing or credit card is required for this account. All current and upcoming AI styling features are permanently active.</p>
                 </div>
               </div>
             )}

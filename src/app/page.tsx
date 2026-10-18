@@ -15,11 +15,7 @@ import {
   CheckCircle2,
   ChevronRight,
 } from 'lucide-react';
-import { useAuth } from '@/lib/auth/authContext';
-
 export default function LandingPage() {
-  const { loginAsDemo } = useAuth();
-
   return (
     <div className="min-h-screen bg-stone-50 text-neutral-900 font-sans selection:bg-neutral-900 selection:text-white">
       {/* Editorial Navbar */}
@@ -55,13 +51,12 @@ export default function LandingPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={loginAsDemo}
-              className="text-xs font-semibold text-stone-700 hover:text-neutral-950 px-3 py-2 rounded-xl hover:bg-stone-100 transition-colors flex items-center gap-1.5"
+            <Link
+              href="/login"
+              className="text-xs font-semibold text-stone-700 hover:text-neutral-950 px-3 py-2 rounded-xl hover:bg-stone-100 transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>Try Demo</span>
-            </button>
+              Sign In
+            </Link>
 
             <Link href="/signup">
               <Button size="sm" variant="primary" className="shadow-xs font-semibold">
@@ -94,20 +89,20 @@ export default function LandingPage() {
           <div className="mt-10 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
             <Link href="/signup" className="w-full sm:w-auto">
               <Button size="lg" variant="primary" className="w-full sm:w-auto px-8 gap-2 shadow-lg">
-                <span>Start 7-Day Free Trial</span>
+                <span>Start Free Trial</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
 
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={loginAsDemo}
-              className="w-full sm:w-auto px-6 gap-2 bg-white"
-            >
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <span>Explore Demo Account</span>
-            </Button>
+            <Link href="/login" className="w-full sm:w-auto">
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full sm:w-auto px-6 gap-2 bg-white"
+              >
+                <span>Sign In to Wardrobe</span>
+              </Button>
+            </Link>
           </div>
 
           <p className="mt-4 text-xs text-stone-400">
@@ -182,13 +177,13 @@ export default function LandingPage() {
                 &ldquo;The crisp White Oxford Shirt combined with pleated Navy Trousers creates an
                 immaculate base. Clean White Sneakers bring relaxed modern ease.&rdquo;
               </p>
-              <button
-                onClick={loginAsDemo}
+              <Link
+                href="/login"
                 className="text-xs font-bold text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 shrink-0"
               >
-                <span>Try Demo Interactive Studio</span>
+                <span>Explore Interactive Studio</span>
                 <ChevronRight className="w-4 h-4" />
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -447,10 +442,6 @@ export default function LandingPage() {
           </div>
 
           <div className="flex items-center gap-4 text-xs text-stone-400">
-            <button onClick={loginAsDemo} className="hover:text-white transition-colors">
-              Try Demo Account
-            </button>
-            <span>•</span>
             <Link href="/login" className="hover:text-white transition-colors">
               Sign In
             </Link>

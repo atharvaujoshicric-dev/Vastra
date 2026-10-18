@@ -10,12 +10,14 @@ import {
   OutfitHistoryRecord,
 } from '@/types';
 
-export const DEMO_USER_ID = 'e99e4159-8308-4268-907f-vastyleuser01';
+export const PRIMARY_USER_ID = 'e99e4159-8308-4268-907f-vastyleuser01';
+export const DEMO_USER_ID = PRIMARY_USER_ID;
 
 export const DEMO_PROFILE: Profile = {
-  id: DEMO_USER_ID,
-  email: 'demo@vastyle.app',
-  full_name: 'Atharva',
+  id: PRIMARY_USER_ID,
+  email: 'atharvaujoshi@gmail.com',
+  full_name: 'Atharva Joshi',
+  phone_number: '9552334444',
   avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
   created_at: new Date(Date.now() - 90 * 86400000).toISOString(),
   updated_at: new Date().toISOString(),
@@ -23,7 +25,7 @@ export const DEMO_PROFILE: Profile = {
 
 export const DEMO_STYLE_PROFILE: StyleProfile = {
   id: '7b204652-32a7-4762-b7e6-993d052a233b',
-  user_id: DEMO_USER_ID,
+  user_id: PRIMARY_USER_ID,
   age: 27,
   height_cm: 173,
   build: 'Average',
@@ -44,18 +46,18 @@ export const DEMO_STYLE_PROFILE: StyleProfile = {
 };
 
 export const DEMO_SUBSCRIPTION: Subscription = {
-  id: 'sub_demo_7day_trial',
-  user_id: DEMO_USER_ID,
-  provider: 'mock',
-  customer_id: 'cust_atharva_demo',
-  subscription_id: 'sub_trial_atharva',
-  status: 'trialing',
-  plan: 'pro',
-  trial_start: new Date(Date.now() - 2 * 86400000).toISOString(),
-  trial_end: new Date(Date.now() + 5 * 86400000).toISOString(),
-  current_period_start: new Date(Date.now() - 2 * 86400000).toISOString(),
-  current_period_end: new Date(Date.now() + 5 * 86400000).toISOString(),
-  created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+  id: 'sub_atharva_lifetime_free',
+  user_id: PRIMARY_USER_ID,
+  provider: 'system',
+  customer_id: 'cust_atharvaujoshi',
+  subscription_id: 'sub_free_atharva',
+  status: 'active',
+  plan: 'free',
+  trial_start: new Date(Date.now() - 30 * 86400000).toISOString(),
+  trial_end: new Date(Date.now() + 3650 * 86400000).toISOString(),
+  current_period_start: new Date(Date.now() - 30 * 86400000).toISOString(),
+  current_period_end: new Date(Date.now() + 3650 * 86400000).toISOString(),
+  created_at: new Date(Date.now() - 30 * 86400000).toISOString(),
   updated_at: new Date().toISOString(),
 };
 

@@ -19,7 +19,6 @@ import {
   Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/lib/auth/authContext';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { cn } from '@/lib/utils';
 
@@ -41,7 +40,6 @@ const ALL_NAV_LINKS = [
 ];
 
 export function AppHeader({ onOpenAddModal }: AppHeaderProps) {
-  const { isDemoUser } = useAuth();
   const { styleProfile, openAddModal } = useWardrobe();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -137,13 +135,6 @@ export function AppHeader({ onOpenAddModal }: AppHeaderProps) {
             <span className="text-neutral-950 font-bold">{styleProfile?.style_score || 78}</span>
             <span className="text-[10px] text-stone-400 font-normal">/100</span>
           </Link>
-
-          {/* Demo banner indicator */}
-          {isDemoUser && (
-            <span className="hidden sm:inline-block text-[11px] font-medium bg-amber-50 text-amber-900 border border-amber-200/70 px-2.5 py-0.5 rounded-full">
-              Demo Mode
-            </span>
-          )}
 
           {/* Add Clothes Trigger */}
           <Button
