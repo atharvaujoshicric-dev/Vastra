@@ -19,6 +19,7 @@ import {
 
 interface OutfitCardProps {
   outfit: Outfit | GeneratedOutfit;
+  lookNumber?: number;
   onWear?: () => void;
   onSave?: () => void;
   onDelete?: () => void;
@@ -28,6 +29,7 @@ interface OutfitCardProps {
 
 export function OutfitCard({
   outfit,
+  lookNumber,
   onWear,
   onSave,
   onDelete,
@@ -69,13 +71,21 @@ export function OutfitCard({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-stone-200/90 shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col justify-between transition-all hover:border-neutral-400">
+    <div className="bg-[#fffdf9] rounded-3xl border border-[#dfd8cc] shadow-[0_4px_20px_rgba(20,20,19,0.035)] overflow-hidden flex flex-col justify-between transition-all hover:border-[#a67c37]">
       <div>
-        {/* Card Header */}
-        <div className="p-4 sm:p-5 border-b border-stone-100 flex items-start justify-between gap-3">
+        {/* Lookbook Card Header */}
+        <div className="p-4 sm:p-5 border-b border-[#eee9e0] flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+              {typeof lookNumber === 'number' && (
+                <>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-[#a67c37]">
+                    LOOK {String(lookNumber).padStart(2, '0')}
+                  </span>
+                  <span className="text-stone-300">·</span>
+                </>
+              )}
+              <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-stone-500">
                 {outfit.occasion}
               </span>
               <span className="text-stone-300">•</span>

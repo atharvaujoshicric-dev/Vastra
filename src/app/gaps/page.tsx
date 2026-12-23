@@ -5,6 +5,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { isLightColorHex } from '@/lib/utils';
 import {
   Sparkles,
   ArrowRight,
@@ -56,24 +57,39 @@ export default function GapsPage() {
             <span className="text-4xl font-bold font-serif text-white block mt-1">
               +{totalOutfitsUnlocked}
             </span>
-            <span className="text-[10px] text-stone-300 block">Across 3 essentials</span>
+            <span className="text-[10px] text-stone-300 block">
+              Across {gaps.length} essential{gaps.length === 1 ? '' : 's'}
+            </span>
           </div>
         </div>
 
         {/* GAP RECOMMENDATIONS */}
         <div className="space-y-6">
-          {gaps.map((gap, idx) => (
-            <div
-              key={gap.id}
-              className="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-6"
-            >
-              <div className="flex items-start gap-5">
-                <div
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center text-white text-base font-bold shadow-xs shrink-0"
-                  style={{ backgroundColor: gap.sample_color }}
-                >
-                  0{idx + 1}
-                </div>
+          {gaps.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-stone-200/90 p-10 text-center space-y-2">
+              <ShieldCheck className="w-8 h-8 text-emerald-600 mx-auto" />
+              <h3 className="text-lg font-bold font-serif text-neutral-950">
+                Your core wardrobe essentials are complete!
+              </h3>
+              <p className="text-xs text-stone-500 max-w-md mx-auto">
+                No major high-ROI gaps detected across your current {items.length} pieces. Keep enjoying and rotating what you already own.
+              </p>
+            </div>
+          ) : (
+            gaps.map((gap, idx) => (
+              <div
+                key={gap.id}
+                className="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-6"
+              >
+                <div className="flex items-start gap-5">
+                  <div
+                    className={`w-14 h-14 rounded-2xl flex items-center justify-center text-base font-bold shadow-xs shrink-0 border border-black/10 ${
+                      isLightColorHex(gap.sample_color) ? 'text-neutral-900' : 'text-white'
+                    }`}
+                    style={{ backgroundColor: gap.sample_color }}
+                  >
+                    0{idx + 1}
+                  </div>
 
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
@@ -107,16 +123,17 @@ export default function GapsPage() {
                 </div>
               </div>
 
-              <div className="shrink-0 self-end md:self-center">
-                <Link href={`/stylist?style=Smart+Casual`}>
-                  <Button variant="outline" size="sm" className="gap-2 text-xs">
-                    <span>Simulate Outfits</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Button>
-                </Link>
+                <div className="shrink-0 self-end md:self-center">
+                  <Link href={`/stylist?style=Smart+Casual`}>
+                    <Button variant="outline" size="sm" className="gap-2 text-xs">
+                      <span>Simulate Outfits</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Button>
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
 
         {/* PHILOSOPHY FOOTNOTE */}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import { ClientProviders } from '@/components/providers/ClientProviders';
 
@@ -13,12 +13,17 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+const playfairDisplay = Playfair_Display({
+  variable: '--font-playfair',
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+});
+
 export const viewport: Viewport = {
   themeColor: '#111110',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
 };
 
 export const metadata: Metadata = {
@@ -40,9 +45,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full antialiased scroll-smooth`}
     >
-      <body className="min-h-full flex flex-col bg-stone-50 text-neutral-900">
+      <body className="min-h-full flex flex-col bg-stone-50 text-neutral-900 font-sans">
         <ClientProviders>{children}</ClientProviders>
       </body>
     </html>

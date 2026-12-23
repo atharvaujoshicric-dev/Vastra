@@ -18,7 +18,7 @@ export const DEMO_PROFILE: Profile = {
   email: 'atharvaujoshi@gmail.com',
   full_name: 'Atharva Joshi',
   phone_number: '9552334444',
-  avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+  avatar_url: '',
   created_at: new Date(Date.now() - 90 * 86400000).toISOString(),
   updated_at: new Date().toISOString(),
 };
@@ -61,9 +61,9 @@ export const DEMO_SUBSCRIPTION: Subscription = {
   updated_at: new Date().toISOString(),
 };
 
-// 37 Detailed, realistic wardrobe items matching the exact prompt specification
+// 35 Detailed, realistic wardrobe items matching the local studio photo archive
 export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
-  // TOPS (10 items)
+  // TOPS (9 items)
   {
     id: 'item-top-01',
     user_id: DEMO_USER_ID,
@@ -192,7 +192,7 @@ export const DEMO_WARDROBE_ITEMS: WardrobeItem[] = [
     id: 'item-top-05',
     user_id: DEMO_USER_ID,
     name: 'Olive Overshirt',
-    category: 'tops',
+    category: 'outerwear',
     subcategory: 'Utility Overshirt',
     color: 'Olive',
     secondary_color: null,

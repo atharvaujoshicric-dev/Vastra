@@ -35,10 +35,11 @@ export function SwapItemModal({
 }: SwapItemModalProps) {
   const { items } = useWardrobe();
   const [selectedCategoryOverride, setSelectedCategoryOverride] = useState<string | null>(null);
-  const [prevInitialCategory, setPrevInitialCategory] = useState(initialCategory);
+  const [prevModalKey, setPrevModalKey] = useState(`${isOpen}-${outfit?.id || ''}-${initialCategory}`);
 
-  if (initialCategory !== prevInitialCategory) {
-    setPrevInitialCategory(initialCategory);
+  const modalKey = `${isOpen}-${outfit?.id || ''}-${initialCategory}`;
+  if (modalKey !== prevModalKey) {
+    setPrevModalKey(modalKey);
     setSelectedCategoryOverride(null);
   }
 

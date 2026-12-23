@@ -22,10 +22,14 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { WardrobeItemDetailModal } from '@/components/wardrobe/WardrobeItemDetailModal';
+import { ColorPaletteWheel } from '@/components/stylist/ColorPaletteWheel';
+import { useToast } from '@/components/ui/toast';
+import { getTimeGreeting } from '@/lib/utils';
 import { WardrobeItem } from '@/types';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const {
     items,
     outfits,
@@ -37,16 +41,26 @@ export default function DashboardPage() {
   const [selectedItem, setSelectedItem] = useState<WardrobeItem | null>(null);
   const [isWornTodaySuccess, setIsWornTodaySuccess] = useState(false);
   const [todayOutfitIndex, setTodayOutfitIndex] = useState(0);
+  const [wornRecentId, setWornRecentId] = useState<string | null>(null);
 
-  // Active outfit for today
-  const currentTodayOutfit = outfits[todayOutfitIndex] || outfits[0];
+  // Active outfit for today (clamped in case outfits are deleted)
+  const safeIndex = outfits.length > 0 ? todayOutfitIndex % outfits.length : 0;
+  const currentTodayOutfit = outfits[safeIndex] || null;
 
   const handleWearToday = async () => {
     if (currentTodayOutfit) {
       await markOutfitWorn(currentTodayOutfit.id, currentTodayOutfit.occasion);
       setIsWornTodaySuccess(true);
+      showToast(`Logged "${currentTodayOutfit.name}" for today!`, 'success');
       setTimeout(() => setIsWornTodaySuccess(false), 3000);
     }
+  };
+
+  const handleWearAgain = async (outfitId: string, name: string, occasion?: string) => {
+    await markOutfitWorn(outfitId, occasion);
+    setWornRecentId(outfitId);
+    showToast(`Logged "${name}" in your wear history.`, 'success');
+    setTimeout(() => setWornRecentId(null), 2000);
   };
 
   const handleCycleOutfit = () => {
@@ -56,6 +70,7 @@ export default function DashboardPage() {
   };
 
   // Wardrobe category counts
+  const totalItemsSafe = Math.max(1, items.length);
   const categoryCounts = {
     tops: items.filter((i) => i.category === 'tops').length,
     bottoms: items.filter((i) => i.category === 'bottoms').length,
@@ -64,7 +79,8 @@ export default function DashboardPage() {
     accessories: items.filter((i) => i.category === 'accessories').length,
   };
 
-  const userName = user?.user_metadata?.full_name || 'Atharva';
+  const userName = (user?.user_metadata?.full_name || 'there').split(' ')[0];
+  const greeting = getTimeGreeting();
 
   return (
     <AppLayout>
@@ -83,7 +99,7 @@ export default function DashboardPage() {
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-neutral-950 font-serif">
-              Good morning, {userName} 👋
+              {greeting}, {userName}
             </h1>
             <p className="text-sm text-stone-500 mt-1">
               Let&apos;s find something great to wear today.
@@ -101,7 +117,7 @@ export default function DashboardPage() {
         </div>
 
         {/* HERO SECTION: TODAY'S OUTFIT */}
-        {currentTodayOutfit && (
+        {currentTodayOutfit ? (
           <section className="bg-gradient-to-br from-stone-900 via-neutral-900 to-stone-950 rounded-2xl sm:rounded-3xl text-white p-4 sm:p-8 shadow-xl relative overflow-hidden">
             {/* Ambient aesthetic glow */}
             <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -110,8 +126,8 @@ export default function DashboardPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[11px] sm:text-xs uppercase tracking-widest text-amber-300 font-semibold font-mono">
-                      TODAY&apos;S CURATED OUTFIT
+                    <span className="text-[11px] sm:text-xs uppercase tracking-[0.2em] text-[#d6b87c] font-semibold font-mono">
+                      LOOK {String(safeIndex + 1).padStart(2, '0')} / {String(outfits.length).padStart(2, '0')}
                     </span>
                     <span className="text-stone-500">•</span>
                     <span className="text-xs text-stone-300">
@@ -159,7 +175,7 @@ export default function DashboardPage() {
                     : 'grid-cols-2 sm:grid-cols-4'
                 }`}
               >
-                {currentTodayOutfit.items?.map((item) => (
+                {currentTodayOutfit.items?.filter(Boolean).map((item) => (
                   <div
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
@@ -214,6 +230,26 @@ export default function DashboardPage() {
                   </Button>
                 </div>
               </div>
+            </div>
+          </section>
+        ) : (
+          <section className="bg-gradient-to-br from-stone-900 via-neutral-900 to-stone-950 rounded-3xl text-white p-8 shadow-xl text-center space-y-3">
+            <span className="text-xs uppercase tracking-widest text-amber-300 font-semibold font-mono block">
+              NO SAVED OUTFITS YET
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold font-serif">
+              Ready to build your first look?
+            </h2>
+            <p className="text-xs sm:text-sm text-stone-300 max-w-md mx-auto">
+              Let the AI Stylist assemble complete outfits using strictly what you own.
+            </p>
+            <div className="pt-2">
+              <Link href="/stylist">
+                <Button size="md" variant="primary" className="bg-amber-400 text-neutral-950 hover:bg-amber-300 font-bold border-amber-400 gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  <span>Open AI Stylist</span>
+                </Button>
+              </Link>
             </div>
           </section>
         )}
@@ -338,28 +374,28 @@ export default function DashboardPage() {
             <div className="mt-4 pt-3 border-t border-stone-100">
               <div className="h-2 w-full rounded-full bg-stone-100 flex overflow-hidden">
                 <div
-                  style={{ width: `${(categoryCounts.tops / items.length) * 100}%` }}
-                  className="bg-stone-800"
+                  style={{ width: `${(categoryCounts.tops / totalItemsSafe) * 100}%` }}
+                  className="bg-stone-800 transition-all duration-500"
                   title="Tops"
                 />
                 <div
-                  style={{ width: `${(categoryCounts.bottoms / items.length) * 100}%` }}
-                  className="bg-blue-600"
+                  style={{ width: `${(categoryCounts.bottoms / totalItemsSafe) * 100}%` }}
+                  className="bg-blue-600 transition-all duration-500"
                   title="Bottoms"
                 />
                 <div
-                  style={{ width: `${(categoryCounts.shoes / items.length) * 100}%` }}
-                  className="bg-amber-500"
+                  style={{ width: `${(categoryCounts.shoes / totalItemsSafe) * 100}%` }}
+                  className="bg-amber-500 transition-all duration-500"
                   title="Shoes"
                 />
                 <div
-                  style={{ width: `${(categoryCounts.outerwear / items.length) * 100}%` }}
-                  className="bg-emerald-600"
+                  style={{ width: `${(categoryCounts.outerwear / totalItemsSafe) * 100}%` }}
+                  className="bg-emerald-600 transition-all duration-500"
                   title="Outerwear"
                 />
                 <div
-                  style={{ width: `${(categoryCounts.accessories / items.length) * 100}%` }}
-                  className="bg-purple-500"
+                  style={{ width: `${(categoryCounts.accessories / totalItemsSafe) * 100}%` }}
+                  className="bg-purple-500 transition-all duration-500"
                   title="Accessories"
                 />
               </div>
@@ -418,6 +454,45 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* INTERACTIVE PALETTE DNA & QUICK LINKS */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-7">
+            <ColorPaletteWheel
+              items={items}
+              title="Wardrobe Chromatic Balance"
+              subtitle={`Visualizing every hue across your ${items.length} digitized garments`}
+              mode="wardrobe"
+            />
+          </div>
+
+          <div className="lg:col-span-5 bg-[#141413] text-white rounded-3xl border border-stone-800 p-6 flex flex-col justify-between shadow-lg relative overflow-hidden">
+            <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#a67c37]/20 blur-3xl pointer-events-none" />
+            <div className="relative z-10 space-y-2">
+              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#d6b87c] font-semibold">
+                INTERACTIVE STUDIO
+              </span>
+              <h3 className="text-2xl font-bold font-serif leading-tight">
+                Remix looks on the flat-lay board & plan your week.
+              </h3>
+              <p className="text-xs text-stone-300 leading-relaxed">
+                Drag garments straight from your wardrobe rack onto the styling moodboard, watch color geometry update live, and lock in Monday–Sunday looks.
+              </p>
+            </div>
+            <div className="relative z-10 grid grid-cols-2 gap-2.5 pt-5">
+              <Link href="/stylist?mode=canvas">
+                <Button size="sm" variant="primary" className="w-full bg-[#d6b87c] text-[#141413] hover:bg-[#e3c88f] border-[#d6b87c] font-bold h-10 text-xs">
+                  Flat-Lay Studio
+                </Button>
+              </Link>
+              <Link href="/outfits">
+                <Button size="sm" variant="outline" className="w-full bg-white/10 text-white border-white/20 hover:bg-white/20 hover:text-white h-10 text-xs">
+                  Weekly Planner
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {/* RECENT OUTFITS & HISTORY */}
         <section>
@@ -479,10 +554,10 @@ export default function DashboardPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => markOutfitWorn(outfit.id)}
-                    className="h-7 text-xs px-2"
+                    onClick={() => handleWearAgain(outfit.id, outfit.name, outfit.occasion)}
+                    className={`h-7 text-xs px-2 ${wornRecentId === outfit.id ? 'text-emerald-700 font-semibold' : ''}`}
                   >
-                    Wear Again
+                    {wornRecentId === outfit.id ? 'Logged!' : 'Wear Again'}
                   </Button>
                 </div>
               </div>

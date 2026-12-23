@@ -22,10 +22,12 @@ const CATEGORIES: WardrobeCategory[] = ['tops', 'bottoms', 'shoes', 'outerwear',
 const FITS = ['Slim', 'Regular', 'Oversized', 'Relaxed', 'Tailored', 'Athletic'];
 const STYLES = ['Minimal', 'Smart Casual', 'Streetwear', 'Old Money', 'Casual', 'Formal', 'Athleisure'];
 const CONDITIONS: ClothingCondition[] = ['Excellent', 'Good', 'Fair', 'Worn'];
-const COMMON_COLORS = ['White', 'Black', 'Navy', 'Beige', 'Grey', 'Olive', 'Blue', 'Brown', 'Maroon'];
+const COMMON_COLORS = ['White', 'Black', 'Navy', 'Beige', 'Cream', 'Grey', 'Olive', 'Blue', 'Light Blue', 'Brown', 'Maroon', 'Silver', 'Gold'];
 
-export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemDetailModalProps) {
+export function WardrobeItemDetailModal({ item: propItem, isOpen, onClose }: WardrobeItemDetailModalProps) {
   const { items, outfits, deleteItem, updateItem } = useWardrobe();
+  // Always read the live item from context so edits immediately appear after saving
+  const item = propItem ? items.find((i) => i.id === propItem.id) || propItem : null;
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -219,6 +221,9 @@ export function WardrobeItemDetailModal({ item, isOpen, onClose }: WardrobeItemD
                       onChange={(e) => setFormData({ ...formData, color: e.target.value })}
                       className="w-full h-9 rounded-xl border border-stone-300 px-2 text-xs bg-white text-stone-800"
                     >
+                      {!COMMON_COLORS.includes(formData.color) && (
+                        <option value={formData.color}>{formData.color}</option>
+                      )}
                       {COMMON_COLORS.map((c) => (
                         <option key={c} value={c}>
                           {c}

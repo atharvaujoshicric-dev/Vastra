@@ -56,21 +56,14 @@ function renderFormattedMessage(content: string) {
 
 export function StylistChatModal() {
   const [isOpen, setIsOpen] = useState(false);
-  const { items, profile } = useWardrobe();
+  const { items, profile, styleProfile } = useWardrobe();
   const { user } = useAuth();
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const userName = user?.user_metadata?.full_name || profile?.full_name || 'Atharva';
+  const userName = (user?.user_metadata?.full_name || profile?.full_name || 'there').split(' ')[0];
 
-  const initialGreeting: Message = {
-    id: 'welcome',
-    role: 'assistant',
-    content: `Hello ${userName} 👋 I am your VASTYLE AI Stylist. I have scanned your ${items.length} wardrobe items. Ask me for outfit formulas, occasion styling, color pairing rules, or how to maximize pieces you already own!`,
-    timestamp: 'Just now',
-  };
-
-  const [messages, setMessages] = useState<Message[]>([initialGreeting]);
+  const [messages, setMessages] = useState<Message[]>([]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -84,15 +77,29 @@ export function StylistChatModal() {
     }
   }, [messages, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen]);
+
+  const displayedMessages: Message[] =
+    messages.length > 0
+      ? messages
+      : [
+          {
+            id: 'welcome',
+            role: 'assistant',
+            content: `Hello ${userName} 👋 I am your VASTYLE AI Stylist. I have scanned your ${items.length} wardrobe items. Ask me for outfit formulas, occasion styling, color pairing rules, or how to maximize pieces you already own!`,
+            timestamp: 'Just now',
+          },
+        ];
+
   const handleClearChat = () => {
-    setMessages([
-      {
-        id: `welcome-${Date.now()}`,
-        role: 'assistant',
-        content: `Chat history refreshed. How can I help you style your ${items.length} garments today?`,
-        timestamp: 'Just now',
-      },
-    ]);
+    setMessages([]);
   };
 
   const handleSend = async (messageText?: string) => {
@@ -106,7 +113,8 @@ export function StylistChatModal() {
       timestamp: 'Sent',
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    const nextHistory = [...displayedMessages, userMsg];
+    setMessages(nextHistory);
     if (!messageText) setInput('');
     setIsLoading(true);
 
@@ -121,13 +129,19 @@ export function StylistChatModal() {
           outerwear: items.filter((i) => i.category === 'outerwear').map((i) => i.name),
           accessories: items.filter((i) => i.category === 'accessories').map((i) => i.name),
         },
+        styleProfile: {
+          preferredStyles: styleProfile.preferred_styles,
+          preferredColors: styleProfile.preferred_colors,
+          styleGoal: styleProfile.style_goal,
+          styleScore: styleProfile.style_score,
+        },
       };
 
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: [...messages, userMsg].map((m) => ({
+          messages: nextHistory.map((m) => ({
             role: m.role,
             content: m.content,
           })),
@@ -147,13 +161,15 @@ export function StylistChatModal() {
 
       setMessages((prev) => [...prev, botMsg]);
     } catch {
+      const top = items.find((i) => i.category === 'tops')?.name || 'a crisp neutral top';
+      const bottom = items.find((i) => i.category === 'bottoms')?.name || 'tailored trousers';
+      const shoe = items.find((i) => i.category === 'shoes')?.name || 'clean sneakers';
       setMessages((prev) => [
         ...prev,
         {
           id: generateMsgId('bot-err'),
           role: 'assistant',
-          content:
-            'I encountered a brief connection issue. Try pairing your Crisp White Oxford Shirt with Navy Trousers and White Sneakers for an effortless, foolproof foundation.',
+          content: `I hit a brief connection snag. In the meantime, try pairing **${top}** with **${bottom}** and **${shoe}** for a clean, effortless baseline.`,
           timestamp: 'Just now',
         },
       ]);
@@ -165,7 +181,7 @@ export function StylistChatModal() {
   return (
     <>
       {/* Floating Stylist Trigger Button */}
-      <div className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 z-40">
+      <div className="fixed bottom-24 lg:bottom-6 right-4 sm:right-6 z-30">
         <button
           onClick={() => setIsOpen(true)}
           className="group flex items-center gap-2.5 bg-stone-900 hover:bg-black text-white px-4 py-3 sm:px-5 sm:py-3.5 rounded-full shadow-2xl hover:shadow-stone-900/40 transition-all duration-300 hover:scale-105 active:scale-95 border border-stone-800"
@@ -237,7 +253,7 @@ export function StylistChatModal() {
 
             {/* Messages Scroll Area */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-stone-50/50">
-              {messages.map((msg) => (
+              {displayedMessages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}

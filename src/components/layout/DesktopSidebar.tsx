@@ -38,7 +38,8 @@ export function DesktopSidebar() {
   const { user, logout } = useAuth();
   const { items, profile } = useWardrobe();
 
-  const displayName = user?.user_metadata?.full_name || profile?.full_name || 'Atharva Joshi';
+  const displayName = user?.user_metadata?.full_name || profile?.full_name || 'Member';
+  const displayEmail = user?.email || profile?.email || '';
 
   return (
     <aside className="hidden lg:flex w-64 flex-col fixed inset-y-0 left-0 bg-white border-r border-stone-200/80 z-30">
@@ -150,7 +151,7 @@ export function DesktopSidebar() {
             <p className="text-sm font-semibold text-neutral-900 truncate">
               {displayName}
             </p>
-            <p className="text-xs text-stone-400 truncate">{user?.email || 'atharvaujoshi@gmail.com'}</p>
+            <p className="text-xs text-stone-400 truncate">{displayEmail}</p>
           </div>
         </div>
         <button

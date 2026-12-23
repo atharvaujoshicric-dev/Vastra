@@ -4,7 +4,8 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
-import { generateOutfits, scoreOutfit, explainOutfit } from '@/lib/ai/stylist';
+import { generateOutfits, scoreOutfit, explainOutfit, getWeatherSuitabilityLabel } from '@/lib/ai/stylist';
+import { useToast } from '@/components/ui/toast';
 import { GeneratedOutfit, WardrobeItem } from '@/types';
 import { OutfitCard } from '@/components/outfits/OutfitCard';
 import { SwapItemModal } from '@/components/stylist/SwapItemModal';
@@ -41,6 +42,7 @@ const WEATHERS = ['Warm & Sunny', 'Mild', 'Cool / Breezy', 'Cold', 'Rainy'];
 
 function StylistContent() {
   const { items, saveOutfit } = useWardrobe();
+  const { showToast } = useToast();
   const searchParams = useSearchParams();
   const [activeMode, setActiveMode] = useState<'generator' | 'canvas' | 'travel'>('generator');
 
@@ -78,15 +80,16 @@ function StylistContent() {
   }, [searchParams]);
 
   const [isGenerating, setIsGenerating] = useState(false);
+  const [hasGenerated, setHasGenerated] = useState(false);
   const [recommendations, setRecommendations] = useState<GeneratedOutfit[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      // Simulate intelligent reasoning delay
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 700));
 
+      const expMap = { safe: 2, balanced: 5, adventurous: 8 } as const;
       const generated = await generateOutfits(
         items,
         {
@@ -94,14 +97,19 @@ function StylistContent() {
           style,
           weather,
           formality,
-          experimentLevel: experimentLevel === 'adventurous' ? 8 : 5,
+          experimentLevel: expMap[experimentLevel],
         },
         4
       );
 
       setRecommendations(generated);
+      setHasGenerated(true);
+      setSavedIds(new Set());
+      if (generated.length === 0) {
+        showToast('Add at least one top, bottom, and pair of shoes to generate outfits.', 'info');
+      }
     } catch {
-      // Fallback
+      showToast('Could not generate outfits. Please try again.', 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -148,22 +156,44 @@ function StylistContent() {
         });
 
         const updatedExplanation = explainOutfit(updatedItems, occasion, style);
+        const weatherLabel = getWeatherSuitabilityLabel(
+          scoreBreakdown.weatherSuitability,
+          weather,
+          updatedItems.some((i) => i.category === 'outerwear')
+        );
+
+        const top = updatedItems.find((i) => i.category === 'tops');
+        const bottom = updatedItems.find((i) => i.category === 'bottoms');
+        const shoes = updatedItems.find((i) => i.category === 'shoes');
+        const outerwear = updatedItems.find((i) => i.category === 'outerwear');
+        const accessories = updatedItems.filter((i) => i.category === 'accessories');
 
         return {
           ...rec,
+          name: top && bottom ? `${top.name} + ${bottom.name}` : rec.name,
           items: updatedItems,
           styleMatchScore: scoreBreakdown.totalScore,
           colorHarmonyScore: scoreBreakdown.colorHarmony,
+          weatherSuitability: weatherLabel,
           whyItWorks: updatedExplanation,
           explanation: updatedExplanation,
+          composition: { top, bottom, shoes, outerwear, accessories },
         };
       })
     );
+    // Mark modified outfit unsaved so user can save the updated version
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      next.delete(outfitId);
+      return next;
+    });
+    showToast(`Swapped in ${newItem.name} and recalculated score.`, 'info');
   };
 
   const handleSaveRecommendation = async (outfit: GeneratedOutfit) => {
     await saveOutfit(outfit);
     setSavedIds((prev) => new Set([...prev, outfit.id]));
+    showToast(`Saved "${outfit.name}" to your outfits.`, 'success');
   };
 
   return (
@@ -366,6 +396,16 @@ function StylistContent() {
         </div>
 
         {/* RESULTS SECTION */}
+        {hasGenerated && recommendations.length === 0 && (
+          <div className="bg-white rounded-3xl border border-dashed border-stone-300 p-10 text-center space-y-2">
+            <Sparkles className="w-7 h-7 text-stone-300 mx-auto" />
+            <h3 className="text-base font-bold text-neutral-900 font-serif">Not enough pieces yet</h3>
+            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+              Add at least one active top, one bottom, and one pair of shoes to your wardrobe so VASTYLE can build complete outfits.
+            </p>
+          </div>
+        )}
+
         {recommendations.length > 0 && (
           <section className="space-y-6 animate-in slide-in-from-bottom-4">
             <div className="flex items-center justify-between pb-2 border-b border-stone-200">
@@ -384,10 +424,11 @@ function StylistContent() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {recommendations.map((rec) => (
+              {recommendations.map((rec, idx) => (
                 <OutfitCard
                   key={rec.id}
                   outfit={rec}
+                  lookNumber={idx + 1}
                   isSaved={savedIds.has(rec.id)}
                   onSave={() => handleSaveRecommendation(rec)}
                   onChangeItem={(slot) => handleOpenSwap(rec, slot)}

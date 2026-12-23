@@ -20,6 +20,7 @@ import {
   Check,
 } from 'lucide-react';
 import { scoreOutfit, explainOutfit } from '@/lib/ai/stylist';
+import { useToast } from '@/components/ui/toast';
 
 interface DailyScheduleItem {
   dayNumber: number;
@@ -33,6 +34,7 @@ interface DailyScheduleItem {
 
 export default function CapsuleTravelPage() {
   const { items, saveOutfit } = useWardrobe();
+  const { showToast } = useToast();
 
   // Generator inputs
   const [tripName, setTripName] = useState('48-Hour City Getaway');
@@ -56,63 +58,105 @@ export default function CapsuleTravelPage() {
     await saveOutfit({
       name: `${tripName}: Day ${day.dayNumber} (${day.title})`,
       occasion: day.occasion,
+      style:
+        vibe === 'smart-casual'
+          ? 'Smart Casual'
+          : vibe === 'casual'
+          ? 'Casual'
+          : vibe === 'formal'
+          ? 'Formal'
+          : 'Minimal',
       items: day.items,
       style_match_score: day.score,
+      color_harmony_score: day.colorHarmony,
       explanation: day.explanation,
       is_favorite: false,
     });
     setSavedDayNumbers((prev) => new Set([...prev, day.dayNumber]));
+    showToast(`Saved Day ${day.dayNumber} outfit!`, 'success');
   };
 
   const handleSaveAllItinerary = async () => {
     setIsSavingAll(true);
+    const resolvedStyle =
+      vibe === 'smart-casual'
+        ? 'Smart Casual'
+        : vibe === 'casual'
+        ? 'Casual'
+        : vibe === 'formal'
+        ? 'Formal'
+        : 'Minimal';
+    let newlySaved = 0;
     for (const day of dailySchedule) {
       if (!savedDayNumbers.has(day.dayNumber)) {
         await saveOutfit({
           name: `${tripName}: Day ${day.dayNumber} (${day.title})`,
           occasion: day.occasion,
+          style: resolvedStyle,
           items: day.items,
           style_match_score: day.score,
+          color_harmony_score: day.colorHarmony,
           explanation: day.explanation,
           is_favorite: false,
         });
+        newlySaved += 1;
       }
     }
     setSavedDayNumbers(new Set(dailySchedule.map((d) => d.dayNumber)));
     setIsSavingAll(false);
+    showToast(`Saved ${newlySaved} trip outfit${newlySaved === 1 ? '' : 's'} to your collection.`, 'success');
   };
 
-  // Generate Capsule algorithm
+  // Generate Capsule algorithm respecting duration, luggage format, climate, and aesthetic
   const handleGenerateCapsule = () => {
     setIsGenerating(true);
 
     setTimeout(() => {
-      // Filter active items
-      const activeTops = items.filter((i) => i.category === 'tops' && i.status === 'active');
-      const activeBottoms = items.filter((i) => i.category === 'bottoms' && i.status === 'active');
-      const activeShoes = items.filter((i) => i.category === 'shoes' && i.status === 'active');
-      const activeOuterwear = items.filter((i) => i.category === 'outerwear' && i.status === 'active');
-      const activeAccessories = items.filter((i) => i.category === 'accessories' && i.status === 'active');
+      const rankItem = (item: WardrobeItem) => {
+        let score = item.versatility_score || 75;
+        const itemStyle = (item.style || '').toLowerCase();
+        if (vibe === 'smart-casual' && (itemStyle.includes('smart casual') || itemStyle.includes('minimal'))) score += 12;
+        if (vibe === 'casual' && (itemStyle.includes('casual') || itemStyle.includes('streetwear'))) score += 12;
+        if (vibe === 'minimal' && itemStyle.includes('minimal')) score += 15;
+        if (vibe === 'formal' && (itemStyle.includes('formal') || item.formality >= 7)) score += 15;
 
-      // Sort by versatility
-      const sortedTops = [...activeTops].sort((a, b) => (b.versatility_score || 0) - (a.versatility_score || 0));
-      const sortedBottoms = [...activeBottoms].sort((a, b) => (b.versatility_score || 0) - (a.versatility_score || 0));
-      const sortedShoes = [...activeShoes].sort((a, b) => (b.versatility_score || 0) - (a.versatility_score || 0));
-      const sortedOuter = [...activeOuterwear].sort((a, b) => (b.versatility_score || 0) - (a.versatility_score || 0));
-      const sortedAcc = [...activeAccessories].sort((a, b) => (b.versatility_score || 0) - (a.versatility_score || 0));
+        const seasons = (item.season || ['All Season']).map((s) => s.toLowerCase());
+        const isAll = seasons.some((s) => s.includes('all'));
+        if (!isAll) {
+          if (climate === 'warm' && seasons.some((s) => s.includes('summer') || s.includes('spring'))) score += 10;
+          if (climate === 'warm' && seasons.some((s) => s.includes('winter'))) score -= 12;
+          if (climate === 'cool' && seasons.some((s) => s.includes('winter') || s.includes('fall'))) score += 10;
+        }
+        return score;
+      };
 
-      // Determine item counts according to duration and luggage type
-      const topCount = tripDays <= 3 ? 3 : tripDays <= 5 ? 4 : 5;
-      const bottomCount = tripDays <= 3 ? 2 : 3;
-      const shoeCount = tripDays <= 3 ? 1 : 2;
-      const outerCount = 1;
+      const sortByFit = (list: WardrobeItem[]) =>
+        [...list].sort((a, b) => rankItem(b) - rankItem(a));
+
+      const activeTops = sortByFit(items.filter((i) => i.category === 'tops' && i.status === 'active'));
+      const activeBottoms = sortByFit(items.filter((i) => i.category === 'bottoms' && i.status === 'active'));
+      const activeShoes = sortByFit(items.filter((i) => i.category === 'shoes' && i.status === 'active'));
+      const activeOuterwear = sortByFit(items.filter((i) => i.category === 'outerwear' && i.status === 'active'));
+      const activeAccessories = sortByFit(items.filter((i) => i.category === 'accessories' && i.status === 'active'));
+
+      if (activeTops.length === 0 || activeBottoms.length === 0) {
+        setIsGenerating(false);
+        showToast('Add at least one top and one bottom to build a travel capsule.', 'info');
+        return;
+      }
+
+      const extraForChecked = luggageType === 'checked' ? 1 : 0;
+      const topCount = (tripDays <= 3 ? 3 : tripDays <= 5 ? 4 : 5) + extraForChecked;
+      const bottomCount = (tripDays <= 3 ? 2 : 3) + (luggageType === 'checked' && tripDays >= 5 ? 1 : 0);
+      const shoeCount = (tripDays <= 3 ? 1 : 2) + (luggageType === 'checked' ? 1 : 0);
+      const outerCount = climate === 'warm' ? 0 : climate === 'cool' ? Math.min(2, 1 + extraForChecked) : 1;
       const accCount = 2;
 
-      const chosenTops = sortedTops.slice(0, topCount);
-      const chosenBottoms = sortedBottoms.slice(0, bottomCount);
-      const chosenShoes = sortedShoes.slice(0, shoeCount);
-      const chosenOuter = sortedOuter.slice(0, outerCount);
-      const chosenAcc = sortedAcc.slice(0, accCount);
+      const chosenTops = activeTops.slice(0, topCount);
+      const chosenBottoms = activeBottoms.slice(0, bottomCount);
+      const chosenShoes = activeShoes.slice(0, shoeCount);
+      const chosenOuter = activeOuterwear.slice(0, outerCount);
+      const chosenAcc = activeAccessories.slice(0, accCount);
 
       const allCapsule = [
         ...chosenTops,
@@ -124,7 +168,15 @@ export default function CapsuleTravelPage() {
 
       setCapsuleItems(allCapsule);
 
-      // Generate Day-by-Day schedule
+      const resolvedStyle =
+        vibe === 'smart-casual'
+          ? 'Smart Casual'
+          : vibe === 'casual'
+          ? 'Casual'
+          : vibe === 'formal'
+          ? 'Formal'
+          : 'Minimal';
+
       const itineraryTitles = [
         { title: 'Travel & Arrival Day', occasion: 'Travel' },
         { title: 'Exploration & City Walk', occasion: 'Casual' },
@@ -137,10 +189,13 @@ export default function CapsuleTravelPage() {
 
       const days: DailyScheduleItem[] = [];
       for (let day = 1; day <= tripDays; day++) {
-        const top = chosenTops[(day - 1) % chosenTops.length] || chosenTops[0];
-        const bottom = chosenBottoms[(day - 1) % chosenBottoms.length] || chosenBottoms[0];
-        const shoe = chosenShoes[(day - 1) % chosenShoes.length] || chosenShoes[0];
-        const outer = day % 2 === 1 && chosenOuter.length > 0 ? chosenOuter[0] : null;
+        const top = chosenTops[(day - 1) % chosenTops.length];
+        const bottom = chosenBottoms[(day - 1) % chosenBottoms.length];
+        const shoe = chosenShoes.length > 0 ? chosenShoes[(day - 1) % chosenShoes.length] : null;
+        const outer =
+          chosenOuter.length > 0 && (climate === 'cool' || day % 2 === 1)
+            ? chosenOuter[(day - 1) % chosenOuter.length]
+            : null;
         const acc = chosenAcc.length > 0 ? chosenAcc[(day - 1) % chosenAcc.length] : null;
 
         const dayItems = [top, bottom, shoe, outer, acc].filter(Boolean) as WardrobeItem[];
@@ -148,9 +203,9 @@ export default function CapsuleTravelPage() {
 
         const scoreInfo = scoreOutfit(dayItems, {
           occasion: itin.occasion,
-          style: vibe === 'smart-casual' ? 'Smart Casual' : 'Minimal',
-          weather: climate === 'warm' ? 'Warm' : 'Mild',
-          formality: 6,
+          style: resolvedStyle,
+          weather: climate === 'warm' ? 'Warm & Sunny' : climate === 'cool' ? 'Cool / Breezy' : 'Mild',
+          formality: vibe === 'formal' ? 8 : vibe === 'casual' ? 4 : 6,
         });
 
         days.push({
@@ -160,15 +215,16 @@ export default function CapsuleTravelPage() {
           items: dayItems,
           score: scoreInfo.totalScore,
           colorHarmony: scoreInfo.colorHarmony,
-          explanation: explainOutfit(dayItems, itin.occasion, 'Smart Casual'),
+          explanation: explainOutfit(dayItems, itin.occasion, resolvedStyle),
         });
       }
 
       setDailySchedule(days);
       setPackedItemIds(new Set());
+      setSavedDayNumbers(new Set());
       setHasGenerated(true);
       setIsGenerating(false);
-    }, 800);
+    }, 600);
   };
 
   const togglePacked = (id: string) => {
@@ -191,32 +247,36 @@ export default function CapsuleTravelPage() {
     }
   };
 
-  const handleCopyPackingList = () => {
-    const listText = `VASTYLE CAPSULE PACKING LIST: ${tripName} (${destination})\n` +
-      `Duration: ${tripDays} Days | Climate: ${climate}\n\n` +
-      capsuleItems
-        .map(
-          (item) =>
-            `[${packedItemIds.has(item.id) ? 'X' : ' '}] ${item.name} (${item.category.toUpperCase()} - ${item.color})`
-        )
-        .join('\n') +
-      `\n\nTotal Items: ${capsuleItems.length} pieces | Luggage Efficiency: 94%`;
-
-    navigator.clipboard.writeText(listText);
-    setCopiedSuccess(true);
-    setTimeout(() => setCopiedSuccess(false), 2000);
-  };
-
-  // Luggage efficiency metric
+  // Luggage efficiency metric (declared before handleCopyPackingList for React Compiler)
   const luggageEfficiency = useMemo(() => {
     if (capsuleItems.length === 0) return 0;
-    // Combinations count
     const topsCount = capsuleItems.filter((i) => i.category === 'tops').length;
     const bottomsCount = capsuleItems.filter((i) => i.category === 'bottoms').length;
     const shoesCount = Math.max(1, capsuleItems.filter((i) => i.category === 'shoes').length);
     const possibleOutfits = topsCount * bottomsCount * shoesCount;
     return Math.min(98, Math.round(75 + possibleOutfits * 1.5));
   }, [capsuleItems]);
+
+  const handleCopyPackingList = async () => {
+    const listText = `VASTYLE CAPSULE PACKING LIST: ${tripName} (${destination})\n` +
+      `Duration: ${tripDays} Days | Climate: ${climate} | Format: ${luggageType}\n\n` +
+      capsuleItems
+        .map(
+          (item) =>
+            `[${packedItemIds.has(item.id) ? 'X' : ' '}] ${item.name} (${item.category.toUpperCase()} - ${item.color})`
+        )
+        .join('\n') +
+      `\n\nTotal Items: ${capsuleItems.length} pieces | Luggage Efficiency: ${luggageEfficiency}%`;
+
+    try {
+      await navigator.clipboard.writeText(listText);
+      setCopiedSuccess(true);
+      showToast('Packing list copied to clipboard!', 'success');
+      setTimeout(() => setCopiedSuccess(false), 2000);
+    } catch {
+      showToast('Could not copy automatically. Please select and copy manually.', 'error');
+    }
+  };
 
   return (
     <AppLayout>
@@ -310,7 +370,7 @@ export default function CapsuleTravelPage() {
               <label className="text-xs font-semibold text-stone-700 block mb-1.5">
                 Climate & Weather
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {[
                   { key: 'mild', label: 'Mild (18-24°C)' },
                   { key: 'warm', label: 'Warm & Sunny' },
@@ -336,16 +396,17 @@ export default function CapsuleTravelPage() {
               <label className="text-xs font-semibold text-stone-700 block mb-1.5">
                 Primary Aesthetic
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {[
                   { key: 'smart-casual', label: 'Smart Casual' },
                   { key: 'casual', label: 'Casual Relaxed' },
                   { key: 'minimal', label: 'Minimalist' },
+                  { key: 'formal', label: 'Formal' },
                 ].map((v) => (
                   <button
                     key={v.key}
                     type="button"
-                    onClick={() => setVibe(v.key as 'smart-casual' | 'casual' | 'minimal')}
+                    onClick={() => setVibe(v.key as 'smart-casual' | 'casual' | 'minimal' | 'formal')}
                     className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all ${
                       vibe === v.key
                         ? 'border-neutral-950 bg-neutral-950 text-white'

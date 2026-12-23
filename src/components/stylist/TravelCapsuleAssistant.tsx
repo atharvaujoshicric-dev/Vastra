@@ -22,30 +22,38 @@ export function TravelCapsuleAssistant() {
     weather: 'Mild',
   });
 
-  // Curate minimal capsule from user's active wardrobe
+  // Curate minimal capsule from user's active wardrobe respecting weather & destination
   const packedCapsule = useMemo(() => {
-    const tops = items.filter((i) => i.category === 'tops');
-    const bottoms = items.filter((i) => i.category === 'bottoms');
-    const shoes = items.filter((i) => i.category === 'shoes');
-    const outerwears = items.filter((i) => i.category === 'outerwear');
-    const accessories = items.filter((i) => i.category === 'accessories');
+    const scoreForTrip = (item: WardrobeItem) => {
+      let score = item.versatility_score || 75;
+      const seasons = (item.season || ['All Season']).map((s) => s.toLowerCase());
+      const isAll = seasons.some((s) => s.includes('all'));
+      if (!isAll) {
+        if (tripConfig.weather === 'Warm' && seasons.some((s) => s.includes('summer') || s.includes('spring'))) score += 10;
+        if (tripConfig.weather === 'Warm' && seasons.some((s) => s.includes('winter'))) score -= 12;
+        if (tripConfig.weather === 'Cool/Rainy' && seasons.some((s) => s.includes('winter') || s.includes('fall'))) score += 10;
+      }
+      if (tripConfig.destination.toLowerCase().includes('business') && item.formality >= 7) score += 12;
+      if (tripConfig.destination.toLowerCase().includes('coastal') && item.formality <= 5) score += 10;
+      return score;
+    };
 
-    // Pick top pieces based on versatility score
-    const sortedTops = [...tops].sort((a, b) => b.versatility_score - a.versatility_score);
-    const sortedBottoms = [...bottoms].sort((a, b) => b.versatility_score - a.versatility_score);
-    const sortedShoes = [...shoes].sort((a, b) => b.versatility_score - a.versatility_score);
-    const sortedOuter = [...outerwears].sort((a, b) => b.versatility_score - a.versatility_score);
+    const byTripFit = (cat: WardrobeItem['category']) =>
+      items
+        .filter((i) => i.category === cat && i.status === 'active')
+        .sort((a, b) => scoreForTrip(b) - scoreForTrip(a));
 
     const neededTops = tripConfig.days <= 3 ? 2 : tripConfig.days <= 5 ? 3 : 4;
-    const neededBottoms = tripConfig.days <= 3 ? 2 : 2;
-    const neededShoes = 2; // Walking sneaker + smart loafer
+    const neededBottoms = tripConfig.days <= 5 ? 2 : 3;
+    const neededShoes = tripConfig.days <= 3 ? 1 : 2;
+    const neededOuter = tripConfig.weather === 'Warm' ? 0 : 1;
 
     return {
-      tops: sortedTops.slice(0, neededTops),
-      bottoms: sortedBottoms.slice(0, neededBottoms),
-      shoes: sortedShoes.slice(0, neededShoes),
-      outerwear: sortedOuter.slice(0, 1),
-      accessories: accessories.slice(0, 2),
+      tops: byTripFit('tops').slice(0, neededTops),
+      bottoms: byTripFit('bottoms').slice(0, neededBottoms),
+      shoes: byTripFit('shoes').slice(0, neededShoes),
+      outerwear: byTripFit('outerwear').slice(0, neededOuter),
+      accessories: byTripFit('accessories').slice(0, 2),
     };
   }, [items, tripConfig]);
 
@@ -266,6 +274,24 @@ export function TravelCapsuleAssistant() {
                 )}
               </div>
             </div>
+
+            {packedCapsule.accessories.length > 0 && (
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">
+                  Accessories ({packedCapsule.accessories.length})
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {packedCapsule.accessories.map((item) => (
+                    <div key={item.id} className="p-1.5 rounded-lg bg-stone-50 border border-stone-200/80 flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-md overflow-hidden bg-white flex-shrink-0">
+                        <WardrobeImage src={getWardrobeImage(item)} alt={item.name} category="accessories" color={item.color} className="w-full h-full object-cover" />
+                      </div>
+                      <p className="text-[10px] font-semibold text-neutral-900 truncate">{item.name}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

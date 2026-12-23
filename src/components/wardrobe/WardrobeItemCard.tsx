@@ -10,16 +10,64 @@ import { WardrobeImage } from '@/components/ui/WardrobeImage';
 interface WardrobeItemCardProps {
   item: WardrobeItem;
   onClick: () => void;
+  viewMode?: 'grid' | 'lookbook';
+  plateNumber?: number;
 }
 
-export function WardrobeItemCard({ item, onClick }: WardrobeItemCardProps) {
+export function WardrobeItemCard({ item, onClick, viewMode = 'grid', plateNumber }: WardrobeItemCardProps) {
   const imageUrl = getWardrobeImage(item);
   const colorHex = getColorHex(item.color);
+
+  if (viewMode === 'lookbook') {
+    return (
+      <div
+        onClick={onClick}
+        className="group relative bg-[#fffdf9] rounded-2xl border border-[#dfd8cc] overflow-hidden shadow-[0_4px_18px_rgba(20,20,19,0.04)] hover:shadow-[0_12px_30px_rgba(20,20,19,0.09)] hover:border-[#a67c37] transition-all duration-300 cursor-pointer flex flex-col"
+      >
+        <div className="flex items-center justify-between px-3 py-2 border-b border-[#eee9e0] text-[10px] font-mono uppercase tracking-[0.14em]">
+          <span className="text-[#a67c37] font-bold">
+            NO. {String(plateNumber ?? 1).padStart(2, '0')}
+          </span>
+          <span className="text-stone-400">{item.category}</span>
+        </div>
+
+        <div className="relative aspect-[3/4] w-full bg-[#f3efe7] p-2.5 overflow-hidden">
+          <div className="w-full h-full rounded-xl overflow-hidden bg-white shadow-xs">
+            <WardrobeImage
+              src={imageUrl}
+              alt={item.name}
+              category={item.category}
+              color={item.color}
+              name={item.name}
+              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+            />
+          </div>
+          <div className="absolute bottom-4 right-4 bg-[#141413]/85 backdrop-blur-md text-[#d6b87c] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full">
+            {item.versatility_score}%
+          </div>
+        </div>
+
+        <div className="p-3.5 space-y-1">
+          <h4 className="text-sm font-bold font-serif text-neutral-950 line-clamp-1">{item.name}</h4>
+          <div className="flex items-center justify-between text-[11px] text-stone-500">
+            <span className="flex items-center gap-1.5 truncate">
+              <span
+                className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                style={{ backgroundColor: colorHex }}
+              />
+              {item.color}
+            </span>
+            <span className="font-mono text-[10px] text-stone-400">F·{item.formality}/10</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
       onClick={onClick}
-      className="group relative bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-neutral-400 transition-all duration-200 cursor-pointer flex flex-col"
+      className="group relative bg-[#fffdf9] rounded-2xl border border-[#dfd8cc] overflow-hidden shadow-[0_2px_10px_rgba(20,20,19,0.03)] hover:shadow-md hover:border-[#a67c37] transition-all duration-200 cursor-pointer flex flex-col"
     >
       {/* Clothing Imagery */}
       <div className="relative aspect-[4/5] w-full bg-stone-100 overflow-hidden">

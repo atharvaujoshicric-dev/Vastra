@@ -16,7 +16,7 @@ import {
 import { StyleLesson } from '@/types';
 
 export default function LearnPage() {
-  const { lessons } = useWardrobe();
+  const { lessons, completedLessonIds, toggleLessonComplete } = useWardrobe();
   const [selectedLesson, setSelectedLesson] = useState<StyleLesson>(
     lessons.find((l) => l.is_daily_pick) || lessons[0]
   );
@@ -25,6 +25,7 @@ export default function LearnPage() {
   const [showQuizResult, setShowQuizResult] = useState(false);
 
   const dailyLesson = lessons.find((l) => l.is_daily_pick) || lessons[0];
+  const progressPct = lessons.length > 0 ? Math.round((completedLessonIds.length / lessons.length) * 100) : 0;
 
   const handleSelectLesson = (lesson: StyleLesson) => {
     setSelectedLesson(lesson);
@@ -35,6 +36,9 @@ export default function LearnPage() {
   const handleQuizSubmit = (optionIndex: number) => {
     setQuizAnswer(optionIndex);
     setShowQuizResult(true);
+    if (optionIndex === selectedLesson.correct_option_index && !completedLessonIds.includes(selectedLesson.id)) {
+      toggleLessonComplete(selectedLesson.id);
+    }
   };
 
   return (
@@ -97,12 +101,22 @@ export default function LearnPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Lessons List (5 cols) */}
           <div className="lg:col-span-5 space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">
-              Curated Curriculum ({lessons.length} Modules)
-            </h3>
+            <div className="flex items-center justify-between mb-1">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                Curated Curriculum ({completedLessonIds.length}/{lessons.length} Done)
+              </h3>
+              <span className="text-xs font-bold text-neutral-900">{progressPct}%</span>
+            </div>
+            <div className="h-1.5 w-full bg-stone-200 rounded-full overflow-hidden mb-3">
+              <div
+                className="h-full bg-emerald-600 rounded-full transition-all duration-500"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
 
             {lessons.map((lesson) => {
               const isSelected = selectedLesson.id === lesson.id;
+              const isCompleted = completedLessonIds.includes(lesson.id);
               return (
                 <div
                   key={lesson.id}
@@ -114,7 +128,8 @@ export default function LearnPage() {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+                      {isCompleted && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
                       {lesson.category}
                     </span>
                     <span className="text-[11px] text-stone-400">{lesson.read_time}</span>

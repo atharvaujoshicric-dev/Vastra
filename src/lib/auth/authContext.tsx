@@ -1,13 +1,16 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { DEMO_USER_ID } from '@/lib/wardrobe/sampleData';
 import { trackEvent } from '@/lib/analytics/events';
 
 function generateUserId(): string {
-  return `usr_${Math.random().toString(36).substring(2, 10)}`;
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `usr_${crypto.randomUUID().slice(0, 12)}`;
+  }
+  return `usr_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
 }
 
 export interface AuthUser {
@@ -27,7 +30,7 @@ export const PRIMARY_USER: AuthUser = {
   user_metadata: {
     full_name: 'Atharva Joshi',
     phone_number: '9552334444',
-    avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+    avatar_url: '',
     plan: 'free',
   },
 };
@@ -40,6 +43,7 @@ interface AuthContextType {
   signup: (email: string, password: string, fullName: string) => Promise<{ error?: string }>;
   logout: () => Promise<void>;
   loginAsDemo: () => Promise<void>;
+  updateUserMetadata: (metadata: Partial<NonNullable<AuthUser['user_metadata']>>) => void;
   forgotPassword: (email: string) => Promise<{ error?: string; success?: boolean }>;
   resetPassword: (newPassword: string) => Promise<{ error?: string; success?: boolean }>;
 }
@@ -47,6 +51,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const AUTH_STORAGE_KEY = 'vastyle_auth_user';
+const LOGGED_OUT_KEY = 'vastyle_logged_out';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -70,13 +75,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Check local storage for active session
         if (typeof window !== 'undefined') {
+          const explicitlyLoggedOut = localStorage.getItem(LOGGED_OUT_KEY) === 'true';
           const stored = localStorage.getItem(AUTH_STORAGE_KEY);
           if (stored) {
             setUser(JSON.parse(stored));
-          } else {
-            // Default to Atharva Joshi account
+          } else if (!explicitlyLoggedOut) {
+            // Default to Atharva Joshi account for first-time local preview
             setUser(PRIMARY_USER);
             localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(PRIMARY_USER));
           }
@@ -91,63 +96,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initAuth();
   }, []);
 
+  const persistUser = useCallback((nextUser: AuthUser) => {
+    setUser(nextUser);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(LOGGED_OUT_KEY);
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
+    }
+  }, []);
+
   const login = async (email: string, password: string): Promise<{ error?: string }> => {
-    setIsLoading(true);
     const cleanEmail = email.trim().toLowerCase();
 
     // Check Atharva Joshi primary account credentials
     if (cleanEmail === 'atharvaujoshi@gmail.com') {
       if (password === 'Atharva@123') {
-        setUser(PRIMARY_USER);
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(PRIMARY_USER));
+        persistUser(PRIMARY_USER);
         trackEvent('login', { userId: PRIMARY_USER.id });
-        setIsLoading(false);
         router.push('/dashboard');
         return {};
-      } else {
-        setIsLoading(false);
-        return { error: 'Incorrect password for atharvaujoshi@gmail.com' };
       }
+      return { error: 'Incorrect password for atharvaujoshi@gmail.com' };
     }
 
     const supabase = createClient();
     if (supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
       if (error) {
-        setIsLoading(false);
         return { error: error.message };
       }
       if (data.user) {
         const authenticatedUser: AuthUser = {
           id: data.user.id,
-          email: data.user.email || email,
+          email: data.user.email || cleanEmail,
           user_metadata: data.user.user_metadata,
         };
-        setUser(authenticatedUser);
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authenticatedUser));
+        persistUser(authenticatedUser);
         trackEvent('login', { userId: data.user.id });
-        setIsLoading(false);
         router.push('/dashboard');
         return {};
       }
     }
 
-    // Graceful fallback for mock testing without Supabase credentials
+    // Graceful fallback for local testing without Supabase credentials
     if (password.length >= 6) {
       const mockUser: AuthUser = {
         id: generateUserId(),
-        email,
-        user_metadata: { full_name: email.split('@')[0] },
+        email: cleanEmail,
+        user_metadata: { full_name: cleanEmail.split('@')[0] },
       };
-      setUser(mockUser);
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mockUser));
+      persistUser(mockUser);
       trackEvent('login', { userId: mockUser.id });
-      setIsLoading(false);
       router.push('/dashboard');
       return {};
     }
 
-    setIsLoading(false);
     return { error: 'Invalid email or password. Minimum password length is 6 characters.' };
   };
 
@@ -156,59 +158,74 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     password: string,
     fullName: string
   ): Promise<{ error?: string }> => {
-    setIsLoading(true);
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = fullName.trim();
+
+    if (password.length < 6) {
+      return { error: 'Password must be at least 6 characters long.' };
+    }
+
     const supabase = createClient();
     if (supabase) {
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: cleanEmail,
         password,
         options: {
-          data: { full_name: fullName },
+          data: { full_name: cleanName },
         },
       });
       if (error) {
-        setIsLoading(false);
         return { error: error.message };
       }
       if (data.user) {
         const newUser: AuthUser = {
           id: data.user.id,
-          email: data.user.email || email,
-          user_metadata: { full_name: fullName },
+          email: data.user.email || cleanEmail,
+          user_metadata: { full_name: cleanName },
         };
-        setUser(newUser);
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(newUser));
+        persistUser(newUser);
         trackEvent('signup', { userId: data.user.id });
-        setIsLoading(false);
         router.push('/dashboard');
         return {};
       }
     }
 
-    // Fallback simulation for local development
     const mockUser: AuthUser = {
       id: generateUserId(),
-      email,
-      user_metadata: { full_name: fullName },
+      email: cleanEmail,
+      user_metadata: { full_name: cleanName },
     };
-    setUser(mockUser);
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mockUser));
+    persistUser(mockUser);
     trackEvent('signup', { userId: mockUser.id });
-    setIsLoading(false);
     router.push('/dashboard');
     return {};
   };
 
   const loginAsDemo = async (): Promise<void> => {
-    setIsLoading(true);
-    setUser(PRIMARY_USER);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(PRIMARY_USER));
-    }
+    persistUser(PRIMARY_USER);
     trackEvent('login', { userId: PRIMARY_USER.id });
-    setIsLoading(false);
     router.push('/dashboard');
   };
+
+  const updateUserMetadata = useCallback(
+    (metadata: Partial<NonNullable<AuthUser['user_metadata']>>) => {
+      setUser((prev) => {
+        if (!prev) return prev;
+        const updated: AuthUser = {
+          ...prev,
+          user_metadata: {
+            ...prev.user_metadata,
+            ...metadata,
+          },
+        };
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updated));
+        }
+        return updated;
+      });
+    },
+    []
+  );
 
   const logout = async (): Promise<void> => {
     const supabase = createClient();
@@ -218,6 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem(AUTH_STORAGE_KEY);
+      localStorage.setItem(LOGGED_OUT_KEY, 'true');
     }
     router.push('/login');
   };
@@ -254,6 +272,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signup,
         logout,
         loginAsDemo,
+        updateUserMetadata,
         forgotPassword,
         resetPassword,
       }}

@@ -22,7 +22,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [user, isLoading, router]);
 
-  if (isLoading) {
+  if (isLoading || !user) {
     return (
       <div className="min-h-screen bg-stone-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -30,7 +30,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             V
           </div>
           <p className="text-xs uppercase tracking-widest text-stone-500 font-medium">
-            Loading VASTYLE...
+            {isLoading ? 'Loading VASTYLE...' : 'Redirecting to sign in...'}
           </p>
         </div>
       </div>
@@ -38,15 +38,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 flex overflow-x-hidden w-full">
+    <div className="min-h-screen bg-stone-50 flex overflow-x-clip w-full">
       {/* Desktop Left Sidebar */}
       <DesktopSidebar />
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen min-w-0 w-full overflow-x-hidden">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen min-w-0 w-full overflow-x-clip">
         <AppHeader onOpenAddModal={openAddModal} />
 
-        <main className="flex-1 pb-28 lg:pb-12 max-w-7xl w-full mx-auto px-3.5 sm:px-8 py-4 sm:py-6 min-w-0 overflow-x-hidden">
+        <main className="flex-1 pb-28 lg:pb-12 max-w-7xl w-full mx-auto px-3.5 sm:px-8 py-4 sm:py-6 min-w-0">
           {children}
         </main>
 

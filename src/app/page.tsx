@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +15,51 @@ import {
   CheckCircle2,
   ChevronRight,
 } from 'lucide-react';
+const HERO_LOOKS = [
+  {
+    code: 'LOOK 01',
+    title: 'The Refined Daily: Office → Dinner',
+    match: '92% Style Match',
+    harmony: 'Color Harmony: 94%',
+    note: 'The crisp White Oxford Shirt combined with pleated Navy Trousers creates an immaculate base. Clean White Sneakers bring relaxed modern ease.',
+    items: [
+      { cat: 'Tops', name: 'White Oxford Shirt', img: '/images/wardrobe/item-top-01.jpg' },
+      { cat: 'Bottoms', name: 'Navy Pleated Trousers', img: '/images/wardrobe/item-bottom-06.jpg' },
+      { cat: 'Footwear', name: 'White Leather Sneakers', img: '/images/wardrobe/item-shoe-01.jpg' },
+      { cat: 'Accessories', name: 'Black Minimalist Watch', img: '/images/wardrobe/item-acc-01.jpg' },
+    ],
+  },
+  {
+    code: 'LOOK 02',
+    title: 'Modern Monochrome Minimalist',
+    match: '94% Style Match',
+    harmony: 'Color Harmony: 96%',
+    note: 'Pure black and white proportions keep visual noise at zero while the Silver Chain adds understated architectural sheen.',
+    items: [
+      { cat: 'Tops', name: 'White Regular Tee', img: '/images/wardrobe/item-top-03.jpg' },
+      { cat: 'Bottoms', name: 'Black Straight Jeans', img: '/images/wardrobe/item-bottom-01.jpg' },
+      { cat: 'Footwear', name: 'White Leather Sneakers', img: '/images/wardrobe/item-shoe-01.jpg' },
+      { cat: 'Accessories', name: 'Silver Cuban Chain', img: '/images/wardrobe/item-acc-06.jpg' },
+    ],
+  },
+  {
+    code: 'LOOK 03',
+    title: 'Subtle Utility Layering',
+    match: '90% Style Match',
+    harmony: 'Color Harmony: 91%',
+    note: 'Earthy Olive Overshirt layered over crisp white balances raw indigo denim and rich cognac Brown Loafers.',
+    items: [
+      { cat: 'Outerwear', name: 'Olive Overshirt', img: '/images/wardrobe/item-top-05.jpg' },
+      { cat: 'Bottoms', name: 'Dark Blue Jeans', img: '/images/wardrobe/item-bottom-03.jpg' },
+      { cat: 'Footwear', name: 'Brown Loafers', img: '/images/wardrobe/item-shoe-03.jpg' },
+      { cat: 'Accessories', name: 'Brown Leather Watch', img: '/images/wardrobe/item-acc-02.jpg' },
+    ],
+  },
+];
+
 export default function LandingPage() {
+  const [heroLookIdx, setHeroLookIdx] = useState(0);
+  const activeLook = HERO_LOOKS[heroLookIdx];
   return (
     <div className="min-h-screen bg-stone-50 text-neutral-900 font-sans selection:bg-neutral-900 selection:text-white">
       {/* Editorial Navbar */}
@@ -68,8 +112,9 @@ export default function LandingPage() {
       </nav>
 
       {/* HERO SECTION */}
-      <section className="relative pt-16 pb-24 md:pt-24 md:pb-32 overflow-hidden border-b border-stone-200/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 text-center flex flex-col items-center">
+      <section className="relative pt-16 pb-24 md:pt-24 md:pb-32 overflow-hidden border-b border-stone-200/60 editorial-grid-bg">
+        <div className="absolute inset-0 bg-gradient-to-b from-stone-50/40 via-stone-50/75 to-stone-50 pointer-events-none" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-8 text-center flex flex-col items-center">
           <div className="inline-flex items-center gap-2 bg-stone-100 border border-stone-200 px-3.5 py-1.5 rounded-full text-xs font-semibold text-stone-800 mb-6 shadow-2xs">
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
             <span>VASTYLE: VAStra + STYLE</span>
@@ -109,60 +154,63 @@ export default function LandingPage() {
             ₹99/month after trial • Cancel anytime • No unnecessary shopping pressure
           </p>
 
-          {/* EDITORIAL HERO PREVIEW COMPONENT */}
-          <div className="mt-16 w-full max-w-5xl rounded-3xl bg-neutral-950 text-white p-6 sm:p-10 shadow-2xl border border-stone-800 text-left relative overflow-hidden">
+          {/* INTERACTIVE EDITORIAL LOOKBOOK PREVIEW */}
+          <div className="mt-16 w-full max-w-5xl rounded-3xl bg-[#141413] text-white p-6 sm:p-10 shadow-2xl border border-stone-800 text-left relative overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-5 border-b border-white/10">
+              <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#d6b87c] font-semibold">
+                <span>ISSUE 01 · 2026</span>
+                <span className="text-stone-600">|</span>
+                <span>INTERACTIVE LOOKBOOK</span>
+              </div>
+              <div className="flex items-center gap-1.5 bg-white/5 p-1 rounded-full border border-white/10">
+                {HERO_LOOKS.map((look, idx) => (
+                  <button
+                    key={look.code}
+                    type="button"
+                    onClick={() => setHeroLookIdx(idx)}
+                    className={`px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider transition-all cursor-pointer ${
+                      idx === heroLookIdx
+                        ? 'bg-[#d6b87c] text-[#141413]'
+                        : 'text-stone-300 hover:text-white'
+                    }`}
+                  >
+                    {look.code}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
               <div>
-                <span className="text-[11px] font-mono uppercase tracking-widest text-amber-300 font-bold block mb-1">
-                  TODAY&apos;S CURATED LOOK
+                <span className="text-[11px] font-mono uppercase tracking-widest text-[#d6b87c] font-bold block mb-1">
+                  {activeLook.code} · CURATED FROM OWNED PIECES
                 </span>
                 <h3 className="text-2xl font-bold font-serif text-white">
-                  The Refined Daily: Office → Dinner
+                  {activeLook.title}
                 </h3>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs bg-white/10 px-3 py-1.5 rounded-full border border-white/15 text-white font-semibold">
-                  92% Style Match
+                  {activeLook.match}
                 </span>
                 <span className="text-xs bg-white/10 px-3 py-1.5 rounded-full border border-white/15 text-emerald-300 font-semibold">
-                  Color Harmony: 94%
+                  {activeLook.harmony}
                 </span>
               </div>
             </div>
 
             {/* Collage of 4 items */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-8">
-              {[
-                {
-                  cat: 'Tops',
-                  name: 'White Oxford Shirt',
-                  img: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80',
-                },
-                {
-                  cat: 'Bottoms',
-                  name: 'Navy Pleated Trousers',
-                  img: 'https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?auto=format&fit=crop&w=600&q=80',
-                },
-                {
-                  cat: 'Footwear',
-                  name: 'White Leather Sneakers',
-                  img: 'https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=600&q=80',
-                },
-                {
-                  cat: 'Accessories',
-                  name: 'Black Minimalist Watch',
-                  img: 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=600&q=80',
-                },
-              ].map((item) => (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 my-8" key={activeLook.code}>
+              {activeLook.items.map((item) => (
                 <div
                   key={item.name}
-                  className="bg-white/5 rounded-2xl p-3 border border-white/10 flex flex-col items-center text-center"
+                  className="bg-white/5 rounded-2xl p-3 border border-white/10 flex flex-col items-center text-center animate-in fade-in duration-300"
                 >
                   <div className="w-full aspect-[4/5] rounded-xl overflow-hidden bg-stone-800 mb-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.img} alt={item.name} className="w-full h-full object-cover" />
                   </div>
-                  <span className="text-[10px] uppercase font-bold text-amber-300 tracking-wider">
+                  <span className="text-[10px] uppercase font-bold text-[#d6b87c] tracking-wider">
                     {item.cat}
                   </span>
                   <span className="text-xs font-semibold text-white mt-0.5 line-clamp-1">
@@ -174,14 +222,13 @@ export default function LandingPage() {
 
             <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-stone-300">
               <p className="italic max-w-xl">
-                &ldquo;The crisp White Oxford Shirt combined with pleated Navy Trousers creates an
-                immaculate base. Clean White Sneakers bring relaxed modern ease.&rdquo;
+                &ldquo;{activeLook.note}&rdquo;
               </p>
               <Link
-                href="/login"
-                className="text-xs font-bold text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 shrink-0"
+                href="/stylist?mode=canvas"
+                className="text-xs font-bold text-[#d6b87c] hover:text-[#e3c88f] inline-flex items-center gap-1 shrink-0"
               >
-                <span>Explore Interactive Studio</span>
+                <span>Open Interactive Studio</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>

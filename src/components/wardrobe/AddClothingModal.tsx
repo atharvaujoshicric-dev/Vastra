@@ -8,8 +8,37 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { WardrobeImage } from '@/components/ui/WardrobeImage';
 import { analyzeClothingImage } from '@/lib/ai/vision';
+import { extractDominantGarmentColor } from '@/lib/wardrobe/colorExtractor';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
+import { useToast } from '@/components/ui/toast';
 import { WardrobeCategory, ClothingCondition } from '@/types';
+
+/**
+ * Downscales and compresses uploaded garment images so base64 payloads stay
+ * compact and fit cleanly inside localStorage.
+ */
+function compressImageDataUrl(dataUrl: string, maxDimension = 720, quality = 0.78): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
 
 interface AddClothingModalProps {
   isOpen: boolean;
@@ -18,11 +47,13 @@ interface AddClothingModalProps {
 
 export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
   const { addItem } = useWardrobe();
+  const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [imagePreview, setImagePreview] = useState<string>('');
+  const [errorMsg, setErrorMsg] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
 
   // Form Fields
@@ -39,35 +70,36 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
   const [brand, setBrand] = useState('');
   const [stylingTips, setStylingTips] = useState('');
 
-  // Sample quick images to test instantly without uploading
+  // Sample quick images using verified local studio wardrobe photos
   const sampleUploadPresets = [
     {
       label: 'White Oxford',
       category: 'tops',
-      url: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80',
+      url: '/images/wardrobe/item-top-01.jpg',
       hint: 'white oxford shirt',
     },
     {
       label: 'Chino Trousers',
       category: 'bottoms',
-      url: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=600&q=80',
+      url: '/images/wardrobe/item-bottom-04.jpg',
       hint: 'beige chino pants',
     },
     {
       label: 'Leather Sneakers',
       category: 'shoes',
-      url: 'https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=600&q=80',
+      url: '/images/wardrobe/item-shoe-01.jpg',
       hint: 'minimalist white leather sneaker',
     },
     {
       label: 'Bomber Jacket',
       category: 'outerwear',
-      url: 'https://images.unsplash.com/photo-1548883354-7622d03aca27?auto=format&fit=crop&w=600&q=80',
+      url: '/images/wardrobe/item-outer-02.jpg',
       hint: 'navy bomber jacket',
     },
   ];
 
   const handleSelectSample = async (preset: (typeof sampleUploadPresets)[0]) => {
+    setErrorMsg('');
     setImagePreview(preset.url);
     await startAiScan(preset.url, preset.hint);
   };
@@ -76,30 +108,41 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Check size limit: 5MB
+    setErrorMsg('');
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Please select a valid image file (PNG, JPG, WEBP).');
+      return;
+    }
+
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image size exceeds 5MB limit.');
+      setErrorMsg('Image size exceeds the 5MB limit.');
       return;
     }
 
     const reader = new FileReader();
     reader.onload = async (event) => {
-      const result = event.target?.result as string;
-      setImagePreview(result);
-      await startAiScan(result, file.name);
+      const rawData = event.target?.result as string;
+      const compressed = await compressImageDataUrl(rawData);
+      setImagePreview(compressed);
+      await startAiScan(compressed, file.name);
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const startAiScan = async (imgData: string, hint: string) => {
     setStep(2);
 
     try {
-      const detected = await analyzeClothingImage(imgData, hint);
+      const [detected, sampledColor] = await Promise.all([
+        analyzeClothingImage(imgData, hint),
+        extractDominantGarmentColor(imgData),
+      ]);
       setName(detected.detectedName);
       setCategory(detected.category);
       setSubcategory(detected.subcategory);
-      setColor(detected.color);
+      // Prefer real pixel-sampled dominant color when available (zero API key!)
+      setColor(sampledColor?.colorName || detected.color);
       setFit(detected.fit);
       setStyle(detected.style);
       setMaterial(detected.material);
@@ -115,20 +158,25 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
   };
 
   const handleSaveItem = async () => {
+    if (!name.trim()) {
+      setErrorMsg('Please enter a name for this garment.');
+      return;
+    }
+    setErrorMsg('');
     setIsSaving(true);
     try {
       await addItem({
-        name,
+        name: name.trim(),
         category,
         subcategory,
-        color,
+        color: color.trim() || 'White',
         fit,
         style,
-        material,
+        material: material.trim() || 'Cotton',
         formality,
         versatility_score: versatilityScore,
         condition,
-        brand,
+        brand: brand.trim(),
         image_url: imagePreview,
         ai_analysis: {
           styling_tips: stylingTips,
@@ -136,12 +184,13 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
         },
       });
 
+      showToast(`Added "${name.trim()}" to your wardrobe!`, 'success');
       setStep(4);
       setTimeout(() => {
         handleResetAndClose();
-      }, 1500);
+      }, 1200);
     } catch {
-      // Handled gracefully
+      setErrorMsg('Could not save item. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -150,6 +199,19 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
   const handleResetAndClose = () => {
     setStep(1);
     setImagePreview('');
+    setErrorMsg('');
+    setName('');
+    setCategory('tops');
+    setSubcategory('');
+    setColor('White');
+    setFit('Regular');
+    setStyle('Smart Casual');
+    setMaterial('100% Cotton');
+    setFormality(6);
+    setVersatilityScore(85);
+    setCondition('Excellent');
+    setBrand('');
+    setStylingTips('');
     onClose();
   };
 
@@ -199,6 +261,13 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
           </div>
         ))}
       </div>
+
+      {/* Inline Error Banner */}
+      {errorMsg && (
+        <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
+          {errorMsg}
+        </div>
+      )}
 
       {/* STEP 1: UPLOAD PHOTO */}
       {step === 1 && (
@@ -294,8 +363,8 @@ export function AddClothingModal({ isOpen, onClose }: AddClothingModalProps) {
                 className="w-full h-full object-cover"
               />
             )}
-            {/* Laser scanning beam animation */}
-            <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-amber-400 via-amber-200 to-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.8)] animate-bounce" />
+            {/* Smooth Laser scanning beam animation */}
+            <div className="inset-x-0 h-1 bg-gradient-to-r from-amber-400 via-amber-200 to-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.8)] animate-scan-beam" />
           </div>
 
           <div className="flex items-center gap-2 text-neutral-950 font-semibold mb-1">

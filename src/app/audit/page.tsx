@@ -11,7 +11,7 @@ import { CheckCircle2, Clock, Trash2 } from 'lucide-react';
 import { AuditStatus } from '@/types';
 
 export default function AuditPage() {
-  const { audits, updateAuditStatus } = useWardrobe();
+  const { audits, updateAuditStatus, styleProfile, activeRotationPct } = useWardrobe();
   const [activeTab, setActiveTab] = useState<AuditStatus | 'all'>('all');
 
   const keepItems = audits.filter((a) => a.audit_status === 'keep');
@@ -46,11 +46,13 @@ export default function AuditPage() {
               COMPOSITE WARDROBE HEALTH
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-4xl sm:text-5xl font-bold font-serif">78</span>
+              <span className="text-4xl sm:text-5xl font-bold font-serif">
+                {styleProfile.style_score}
+              </span>
               <span className="text-stone-400 text-base font-medium">/ 100</span>
             </div>
             <p className="text-xs text-stone-300 mt-2 max-w-md">
-              72% of your pieces are in active healthy rotation with high versatility scores (80+).
+              {activeRotationPct}% of your pieces are in active healthy rotation with strong versatility scores (75+).
             </p>
           </div>
 
@@ -76,10 +78,10 @@ export default function AuditPage() {
         </div>
 
         {/* FILTER TABS */}
-        <div className="flex items-center gap-2 border-b border-stone-200/60 pb-2">
+        <div className="flex items-center gap-2 border-b border-stone-200/60 pb-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('all')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
               activeTab === 'all'
                 ? 'bg-neutral-950 text-white shadow-xs'
                 : 'bg-white text-stone-600 hover:text-neutral-950 border border-stone-200'
@@ -89,7 +91,7 @@ export default function AuditPage() {
           </button>
           <button
             onClick={() => setActiveTab('keep')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
               activeTab === 'keep'
                 ? 'bg-emerald-700 text-white shadow-xs'
                 : 'bg-white text-emerald-800 hover:bg-emerald-50 border border-emerald-200'
@@ -99,7 +101,7 @@ export default function AuditPage() {
           </button>
           <button
             onClick={() => setActiveTab('review')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
               activeTab === 'review'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'bg-white text-amber-800 hover:bg-amber-50 border border-amber-200'
@@ -109,7 +111,7 @@ export default function AuditPage() {
           </button>
           <button
             onClick={() => setActiveTab('replace')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
               activeTab === 'replace'
                 ? 'bg-rose-700 text-white shadow-xs'
                 : 'bg-white text-rose-800 hover:bg-rose-50 border border-rose-200'

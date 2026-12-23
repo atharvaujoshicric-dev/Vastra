@@ -1,26 +1,126 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f3ee;
+  --foreground: #141413;
+  --surface: #fffdf9;
+  --surface-muted: #eee9e0;
+  --border-editorial: #dfd8cc;
+  --accent-brass: #a67c37;
+  --accent-brass-light: #d6b87c;
+  --accent-brass-soft: #f5ecda;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+/* Smooth editorial animations (replacing uninstalled tailwindcss-animate utilities) */
+@keyframes vastyle-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes vastyle-slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes vastyle-slide-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes vastyle-slide-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes vastyle-slide-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes vastyle-scan-beam {
+  0% { top: 0%; opacity: 0.9; }
+  50% { top: calc(100% - 4px); opacity: 1; }
+  100% { top: 0%; opacity: 0.9; }
+}
+
+.animate-in {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+.fade-in {
+  animation-name: vastyle-fade-in;
+}
+
+.slide-in-from-bottom-4 {
+  animation-name: vastyle-slide-up;
+}
+
+.slide-in-from-top-2 {
+  animation-name: vastyle-slide-down;
+}
+
+.slide-in-from-left {
+  animation-name: vastyle-slide-left;
+}
+
+.slide-in-from-right-4 {
+  animation-name: vastyle-slide-right;
+}
+
+.duration-200 {
+  animation-duration: 200ms;
+}
+
+.duration-300 {
+  animation-duration: 300ms;
+}
+
+.animate-scan-beam {
+  position: absolute;
+  animation: vastyle-scan-beam 1.6s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Luxury Lookbook & Studio Textures */
+.editorial-grid-bg {
+  background-image:
+    radial-gradient(rgba(20, 20, 19, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.studio-flatlay-bg {
+  background-color: #f3efe7;
+  background-image:
+    linear-gradient(to right, rgba(20, 20, 19, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 20, 19, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.brass-hairline {
+  background: linear-gradient(90deg, transparent, rgba(166, 124, 55, 0.55), transparent);
 }

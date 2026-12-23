@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   WardrobeItem,
   Outfit,
@@ -21,11 +21,13 @@ import {
   DEMO_OUTFITS,
   DEMO_OUTFIT_HISTORY,
   DEMO_AUDIT_ITEMS,
-  DEMO_WARDROBE_GAPS,
   DEMO_STYLE_LESSONS,
   DEMO_USER_ID,
 } from './sampleData';
+import { analyzeWardrobeGaps, calculateWardrobeHealth } from '@/lib/ai/stylist';
 import { trackEvent } from '@/lib/analytics/events';
+import { useAuth } from '@/lib/auth/authContext';
+import { useToast } from '@/components/ui/toast';
 
 interface WardrobeContextType {
   items: WardrobeItem[];
@@ -34,6 +36,13 @@ interface WardrobeContextType {
   audits: WardrobeAuditItem[];
   gaps: WardrobeGap[];
   lessons: StyleLesson[];
+  completedLessonIds: string[];
+  toggleLessonComplete: (lessonId: string) => void;
+  weeklyPlan: Record<string, string>;
+  assignOutfitToDay: (day: string, outfitId: string | null) => void;
+  autoFillWeeklyPlan: () => void;
+  clearWeeklyPlan: () => void;
+  activeRotationPct: number;
   profile: Profile;
   styleProfile: StyleProfile;
   subscription: Subscription;
@@ -60,19 +69,31 @@ const WardrobeContext = createContext<WardrobeContextType | undefined>(undefined
 const STORAGE_KEY_PREFIX = 'vastyle_v1_';
 
 export function WardrobeProvider({ children }: { children: React.ReactNode }) {
+  const { updateUserMetadata } = useAuth();
+  const { showToast } = useToast();
+
   const [items, setItems] = useState<WardrobeItem[]>(DEMO_WARDROBE_ITEMS);
   const [outfits, setOutfits] = useState<Outfit[]>(DEMO_OUTFITS);
   const [outfitHistory, setOutfitHistory] = useState<OutfitHistoryRecord[]>(DEMO_OUTFIT_HISTORY);
   const [audits, setAudits] = useState<WardrobeAuditItem[]>(DEMO_AUDIT_ITEMS);
-  const [gaps] = useState<WardrobeGap[]>(DEMO_WARDROBE_GAPS);
   const [lessons] = useState<StyleLesson[]>(DEMO_STYLE_LESSONS);
+  const [completedLessonIds, setCompletedLessonIds] = useState<string[]>([]);
+  const [weeklyPlan, setWeeklyPlan] = useState<Record<string, string>>({});
   const [profile, setProfile] = useState<Profile>(DEMO_PROFILE);
-  const [styleProfile, setStyleProfile] = useState<StyleProfile>(DEMO_STYLE_PROFILE);
+  const [rawStyleProfile, setRawStyleProfile] = useState<StyleProfile>(DEMO_STYLE_PROFILE);
   const [subscription, setSubscription] = useState<Subscription>(DEMO_SUBSCRIPTION);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
 
-  // Safe client-side hydration: load stored state after mount to avoid SSR mismatches
+  const hasHydratedRef = useRef(false);
+  const quotaWarnedRef = useRef(false);
+  const outfitsRef = useRef<Outfit[]>(outfits);
+
+  useEffect(() => {
+    outfitsRef.current = outfits;
+  }, [outfits]);
+
+  // Safe client-side hydration
   useEffect(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -83,54 +104,114 @@ export function WardrobeProvider({ children }: { children: React.ReactNode }) {
         const storedProfile = localStorage.getItem(`${STORAGE_KEY_PREFIX}profile`);
         const storedStyleProfile = localStorage.getItem(`${STORAGE_KEY_PREFIX}styleProfile`);
         const storedSub = localStorage.getItem(`${STORAGE_KEY_PREFIX}subscription`);
+        const storedLessons = localStorage.getItem(`${STORAGE_KEY_PREFIX}completedLessons`);
+        const storedWeeklyPlan = localStorage.getItem(`${STORAGE_KEY_PREFIX}weeklyPlan`);
 
         if (storedItems) setItems(JSON.parse(storedItems));
         if (storedOutfits) setOutfits(JSON.parse(storedOutfits));
         if (storedHistory) setOutfitHistory(JSON.parse(storedHistory));
         if (storedAudits) setAudits(JSON.parse(storedAudits));
         if (storedProfile) setProfile(JSON.parse(storedProfile));
-        if (storedStyleProfile) setStyleProfile(JSON.parse(storedStyleProfile));
+        if (storedStyleProfile) setRawStyleProfile(JSON.parse(storedStyleProfile));
         if (storedSub) setSubscription(JSON.parse(storedSub));
+        if (storedLessons) setCompletedLessonIds(JSON.parse(storedLessons));
+        if (storedWeeklyPlan) setWeeklyPlan(JSON.parse(storedWeeklyPlan));
       }
     } catch {
-      // Fallback gracefully to default demo state
+      // Fallback gracefully to default data
     } finally {
+      hasHydratedRef.current = true;
       setIsLoading(false);
     }
   }, []);
 
-  // Save changes to localStorage
-  const persistState = useCallback(
-    (
-      newItems: WardrobeItem[],
-      newOutfits: Outfit[],
-      newHistory: OutfitHistoryRecord[],
-      newAudits: WardrobeAuditItem[],
-      newProfile?: Profile,
-      newStyleProfile?: StyleProfile
-    ) => {
-      try {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(`${STORAGE_KEY_PREFIX}items`, JSON.stringify(newItems));
-          localStorage.setItem(`${STORAGE_KEY_PREFIX}outfits`, JSON.stringify(newOutfits));
-          localStorage.setItem(`${STORAGE_KEY_PREFIX}history`, JSON.stringify(newHistory));
-          localStorage.setItem(`${STORAGE_KEY_PREFIX}audits`, JSON.stringify(newAudits));
-          if (newProfile) localStorage.setItem(`${STORAGE_KEY_PREFIX}profile`, JSON.stringify(newProfile));
-          if (newStyleProfile) localStorage.setItem(`${STORAGE_KEY_PREFIX}styleProfile`, JSON.stringify(newStyleProfile));
-        }
-      } catch {
-        // Ignore storage write errors (e.g. quota limits)
+  // Single authoritative persistence effect after hydration so concurrent updates never overwrite each other
+  useEffect(() => {
+    if (!hasHydratedRef.current || typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}items`, JSON.stringify(items));
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}outfits`, JSON.stringify(outfits));
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}history`, JSON.stringify(outfitHistory));
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}audits`, JSON.stringify(audits));
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}profile`, JSON.stringify(profile));
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}styleProfile`, JSON.stringify(rawStyleProfile));
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}subscription`, JSON.stringify(subscription));
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}completedLessons`, JSON.stringify(completedLessonIds));
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}weeklyPlan`, JSON.stringify(weeklyPlan));
+      quotaWarnedRef.current = false;
+    } catch {
+      if (!quotaWarnedRef.current) {
+        quotaWarnedRef.current = true;
+        showToast(
+          'Browser storage is nearly full. Newer photos may not persist across reloads.',
+          'error'
+        );
       }
-    },
-    []
+    }
+  }, [items, outfits, outfitHistory, audits, profile, rawStyleProfile, subscription, completedLessonIds, weeklyPlan, showToast]);
+
+  // Dynamically computed wardrobe health & gaps derived from real owned items
+  const wardrobeHealth = useMemo(() => calculateWardrobeHealth(items), [items]);
+  const gaps = useMemo(() => analyzeWardrobeGaps(items), [items]);
+
+  const styleProfile: StyleProfile = useMemo(
+    () => ({
+      ...rawStyleProfile,
+      style_score: wardrobeHealth.styleScore,
+      versatility_score: wardrobeHealth.versatilityScore,
+      color_score: wardrobeHealth.colorScore,
+      fit_score: wardrobeHealth.fitScore,
+      variety_score: wardrobeHealth.varietyScore,
+      efficiency_score: wardrobeHealth.efficiencyScore,
+      ai_insight: wardrobeHealth.aiInsight,
+    }),
+    [rawStyleProfile, wardrobeHealth]
   );
 
   const openAddModal = useCallback(() => setIsAddModalOpen(true), []);
   const closeAddModal = useCallback(() => setIsAddModalOpen(false), []);
 
-  const addItem = async (itemData: Partial<WardrobeItem>): Promise<WardrobeItem> => {
+  const toggleLessonComplete = useCallback((lessonId: string) => {
+    setCompletedLessonIds((prev) =>
+      prev.includes(lessonId) ? prev.filter((id) => id !== lessonId) : [...prev, lessonId]
+    );
+  }, []);
+
+  const assignOutfitToDay = useCallback((day: string, outfitId: string | null) => {
+    setWeeklyPlan((prev) => {
+      const next = { ...prev };
+      if (!outfitId) {
+        delete next[day];
+      } else {
+        next[day] = outfitId;
+      }
+      return next;
+    });
+  }, []);
+
+  const autoFillWeeklyPlan = useCallback(() => {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const pool = outfitsRef.current;
+    if (pool.length === 0) {
+      showToast('Save at least one outfit before auto-filling your week.', 'info');
+      return;
+    }
+    const next: Record<string, string> = {};
+    days.forEach((day, idx) => {
+      next[day] = pool[idx % pool.length].id;
+    });
+    setWeeklyPlan(next);
+    showToast('Weekly lookbook filled across Monday–Sunday!', 'success');
+  }, [showToast]);
+
+  const clearWeeklyPlan = useCallback(() => {
+    setWeeklyPlan({});
+    showToast('Cleared weekly outfit plan.', 'info');
+  }, [showToast]);
+
+  const addItem = useCallback(async (itemData: Partial<WardrobeItem>): Promise<WardrobeItem> => {
     const newItem: WardrobeItem = {
-      id: `item-custom-${Date.now()}`,
+      id: `item-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       user_id: profile.id || DEMO_USER_ID,
       name: itemData.name || 'Untitled Garment',
       category: itemData.category || 'tops',
@@ -157,222 +238,234 @@ export function WardrobeProvider({ children }: { children: React.ReactNode }) {
       updated_at: new Date().toISOString(),
     };
 
-    const updatedItems = [newItem, ...items];
-    setItems(updatedItems);
-    persistState(updatedItems, outfits, outfitHistory, audits, profile, styleProfile);
+    setItems((prev) => [newItem, ...prev]);
     trackEvent('wardrobe_item_added', { category: newItem.category, name: newItem.name });
-
     return newItem;
-  };
+  }, [profile.id]);
 
-  const updateItem = async (id: string, updates: Partial<WardrobeItem>): Promise<void> => {
-    const updatedItems = items.map((item) =>
-      item.id === id ? { ...item, ...updates, updated_at: new Date().toISOString() } : item
-    );
-
-    // Cascade item updates to outfits containing this item
-    const updatedOutfits = outfits.map((outfit) => {
-      const hasItem = outfit.items?.some((i) => i.id === id);
-      if (!hasItem) return outfit;
-      return {
-        ...outfit,
-        items: (outfit.items || []).map((i) => (i.id === id ? { ...i, ...updates } : i)),
-      };
-    });
-
-    // Cascade to outfit history
-    const updatedHistory = outfitHistory.map((hist) => {
-      if (!hist.outfit?.items?.some((i) => i.id === id)) return hist;
-      return {
-        ...hist,
-        outfit: {
-          ...hist.outfit,
-          items: (hist.outfit.items || []).map((i) => (i.id === id ? { ...i, ...updates } : i)),
-        },
-      };
-    });
-
-    // Cascade to audits
-    const updatedAudits = audits.map((audit) => {
-      if (audit.item_id === id && audit.item) {
-        return { ...audit, item: { ...audit.item, ...updates } };
-      }
-      return audit;
-    });
-
-    setItems(updatedItems);
-    setOutfits(updatedOutfits);
-    setOutfitHistory(updatedHistory);
-    setAudits(updatedAudits);
-    persistState(updatedItems, updatedOutfits, updatedHistory, updatedAudits, profile, styleProfile);
-    trackEvent('wardrobe_item_updated', { itemId: id });
-  };
-
-  const deleteItem = async (id: string): Promise<void> => {
-    const updatedItems = items.filter((item) => item.id !== id);
-
-    // Remove deleted item from existing outfits
-    const updatedOutfits = outfits
-      .map((outfit) => ({
-        ...outfit,
-        items: outfit.items?.filter((i) => i.id !== id) || [],
-      }))
-      .filter((outfit) => (outfit.items?.length || 0) > 0);
-
-    // Remove from audits
-    const updatedAudits = audits.filter((audit) => audit.item_id !== id);
-
-    setItems(updatedItems);
-    setOutfits(updatedOutfits);
-    setAudits(updatedAudits);
-    persistState(updatedItems, updatedOutfits, outfitHistory, updatedAudits, profile, styleProfile);
-    trackEvent('wardrobe_item_deleted', { itemId: id });
-  };
-
-  const saveOutfit = async (
-    generated: GeneratedOutfit | Outfit | (Partial<Outfit> & { name: string; items: WardrobeItem[] })
-  ): Promise<Outfit> => {
-    const rawId = 'id' in generated && generated.id ? generated.id : `outfit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const newOutfit: Outfit = {
-      id: rawId.startsWith('gen_') ? `outfit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` : rawId,
-      user_id: profile.id || DEMO_USER_ID,
-      name: generated.name,
-      occasion: generated.occasion || 'Smart Casual',
-      style: generated.style || 'Smart Casual',
-      style_match_score:
-        'styleMatchScore' in generated
-          ? (generated as GeneratedOutfit).styleMatchScore
-          : 'style_match_score' in generated && typeof generated.style_match_score === 'number'
-          ? generated.style_match_score
-          : 90,
-      color_harmony_score:
-        'colorHarmonyScore' in generated
-          ? (generated as GeneratedOutfit).colorHarmonyScore
-          : 'color_harmony_score' in generated && typeof generated.color_harmony_score === 'number'
-          ? generated.color_harmony_score
-          : 90,
-      weather_suitability:
-        'weatherSuitability' in generated
-          ? (generated as GeneratedOutfit).weatherSuitability
-          : 'weather_suitability' in generated && typeof generated.weather_suitability === 'string'
-          ? generated.weather_suitability
-          : 'Suitable',
-      explanation: generated.explanation || 'Curated outfit tailored to your wardrobe.',
-      is_favorite: 'is_favorite' in generated && typeof generated.is_favorite === 'boolean' ? generated.is_favorite : false,
-      is_today_pick: false,
-      last_worn: 'last_worn' in generated ? generated.last_worn : null,
-      wear_count: 'wear_count' in generated && typeof generated.wear_count === 'number' ? generated.wear_count : 0,
-      items: generated.items,
-      created_at: new Date().toISOString(),
-    };
-
-    const updatedOutfits = [newOutfit, ...outfits.filter((o) => o.id !== newOutfit.id)];
-    setOutfits(updatedOutfits);
-    persistState(items, updatedOutfits, outfitHistory, audits, profile, styleProfile);
-    trackEvent('outfit_saved', { outfitId: newOutfit.id });
-    return newOutfit;
-  };
-
-  const updateOutfit = async (id: string, updates: Partial<Outfit>): Promise<void> => {
-    const updatedOutfits = outfits.map((o) =>
-      o.id === id ? { ...o, ...updates } : o
-    );
-    setOutfits(updatedOutfits);
-    persistState(items, updatedOutfits, outfitHistory, audits, profile, styleProfile);
-    trackEvent('outfit_updated', { outfitId: id });
-  };
-
-  const deleteOutfit = async (id: string): Promise<void> => {
-    const updatedOutfits = outfits.filter((o) => o.id !== id);
-    setOutfits(updatedOutfits);
-    persistState(items, updatedOutfits, outfitHistory, audits, profile, styleProfile);
-  };
-
-  const markOutfitWorn = async (outfitId: string, occasion?: string, notes?: string): Promise<void> => {
-    const targetOutfit = outfits.find((o) => o.id === outfitId);
+  const updateItem = useCallback(async (id: string, updates: Partial<WardrobeItem>): Promise<void> => {
     const nowIso = new Date().toISOString();
-    const todayDate = nowIso.split('T')[0];
 
-    const updatedOutfits = outfits.map((o) =>
-      o.id === outfitId
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...updates, updated_at: nowIso } : item))
+    );
+
+    setOutfits((prev) =>
+      prev.map((outfit) => {
+        if (!outfit.items?.some((i) => i.id === id)) return outfit;
+        return {
+          ...outfit,
+          items: (outfit.items || []).map((i) => (i.id === id ? { ...i, ...updates } : i)),
+        };
+      })
+    );
+
+    setOutfitHistory((prev) =>
+      prev.map((hist) => {
+        if (!hist.outfit?.items?.some((i) => i.id === id)) return hist;
+        return {
+          ...hist,
+          outfit: {
+            ...hist.outfit,
+            items: (hist.outfit.items || []).map((i) => (i.id === id ? { ...i, ...updates } : i)),
+          },
+        };
+      })
+    );
+
+    setAudits((prev) =>
+      prev.map((audit) =>
+        audit.item_id === id && audit.item ? { ...audit, item: { ...audit.item, ...updates } } : audit
+      )
+    );
+
+    trackEvent('wardrobe_item_updated', { itemId: id });
+  }, []);
+
+  const deleteItem = useCallback(async (id: string): Promise<void> => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+
+    setOutfits((prev) =>
+      prev
+        .map((outfit) => ({
+          ...outfit,
+          items: outfit.items?.filter((i) => i.id !== id) || [],
+        }))
+        .filter((outfit) => (outfit.items?.length || 0) > 0)
+    );
+
+    setAudits((prev) => prev.filter((audit) => audit.item_id !== id));
+    trackEvent('wardrobe_item_deleted', { itemId: id });
+  }, []);
+
+  const saveOutfit = useCallback(
+    async (
+      generated: GeneratedOutfit | Outfit | (Partial<Outfit> & { name: string; items: WardrobeItem[] })
+    ): Promise<Outfit> => {
+      const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const rawId = 'id' in generated && generated.id ? generated.id : `outfit-${uniqueSuffix}`;
+      const newOutfit: Outfit = {
+        id: rawId.startsWith('gen_') ? `outfit-${uniqueSuffix}` : rawId,
+        user_id: profile.id || DEMO_USER_ID,
+        name: generated.name,
+        occasion: generated.occasion || 'Smart Casual',
+        style: generated.style || 'Smart Casual',
+        style_match_score:
+          'styleMatchScore' in generated
+            ? (generated as GeneratedOutfit).styleMatchScore
+            : 'style_match_score' in generated && typeof generated.style_match_score === 'number'
+            ? generated.style_match_score
+            : 90,
+        color_harmony_score:
+          'colorHarmonyScore' in generated
+            ? (generated as GeneratedOutfit).colorHarmonyScore
+            : 'color_harmony_score' in generated && typeof generated.color_harmony_score === 'number'
+            ? generated.color_harmony_score
+            : 90,
+        weather_suitability:
+          'weatherSuitability' in generated
+            ? (generated as GeneratedOutfit).weatherSuitability
+            : 'weather_suitability' in generated && typeof generated.weather_suitability === 'string'
+            ? generated.weather_suitability
+            : 'Suitable',
+        explanation: generated.explanation || 'Curated outfit tailored to your wardrobe.',
+        is_favorite: 'is_favorite' in generated && typeof generated.is_favorite === 'boolean' ? generated.is_favorite : false,
+        is_today_pick: false,
+        last_worn: 'last_worn' in generated ? generated.last_worn : null,
+        wear_count: 'wear_count' in generated && typeof generated.wear_count === 'number' ? generated.wear_count : 0,
+        items: generated.items,
+        created_at: new Date().toISOString(),
+      };
+
+      setOutfits((prev) => {
+        const next = [newOutfit, ...prev.filter((o) => o.id !== newOutfit.id)];
+        outfitsRef.current = next;
+        return next;
+      });
+      trackEvent('outfit_saved', { outfitId: newOutfit.id });
+      return newOutfit;
+    },
+    [profile.id]
+  );
+
+  const updateOutfit = useCallback(async (id: string, updates: Partial<Outfit>): Promise<void> => {
+    setOutfits((prev) => prev.map((o) => (o.id === id ? { ...o, ...updates } : o)));
+    trackEvent('outfit_updated', { outfitId: id });
+  }, []);
+
+  const deleteOutfit = useCallback(async (id: string): Promise<void> => {
+    setOutfits((prev) => prev.filter((o) => o.id !== id));
+    setWeeklyPlan((prev) => {
+      const next: Record<string, string> = {};
+      for (const [day, outfitId] of Object.entries(prev)) {
+        if (outfitId !== id) next[day] = outfitId;
+      }
+      return next;
+    });
+  }, []);
+
+  const markOutfitWorn = useCallback(
+    async (outfitId: string, occasion?: string, notes?: string): Promise<void> => {
+      const targetOutfit = outfitsRef.current.find((o) => o.id === outfitId);
+      const nowIso = new Date().toISOString();
+      const todayDate = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+
+      const updatedTargetSnapshot: Outfit | undefined = targetOutfit
         ? {
-            ...o,
+            ...targetOutfit,
             last_worn: nowIso,
-            wear_count: (o.wear_count || 0) + 1,
+            wear_count: (targetOutfit.wear_count || 0) + 1,
             is_today_pick: true,
           }
-        : { ...o, is_today_pick: false }
-    );
+        : undefined;
 
-    // Update wear count and last_worn on all items included in this outfit
-    const itemIds = new Set(targetOutfit?.items?.map((i) => i.id) || []);
-    const updatedItems = items.map((item) => {
-      if (itemIds.has(item.id)) {
-        return {
-          ...item,
-          last_worn: nowIso,
-          wear_count: (item.wear_count || 0) + 1,
-        };
+      setOutfits((prev) =>
+        prev.map((o) =>
+          o.id === outfitId
+            ? {
+                ...o,
+                last_worn: nowIso,
+                wear_count: (o.wear_count || 0) + 1,
+                is_today_pick: true,
+              }
+            : { ...o, is_today_pick: false }
+        )
+      );
+
+      const itemIds = new Set(targetOutfit?.items?.map((i) => i.id) || []);
+      if (itemIds.size > 0) {
+        setItems((prev) =>
+          prev.map((item) =>
+            itemIds.has(item.id)
+              ? {
+                  ...item,
+                  last_worn: nowIso,
+                  wear_count: (item.wear_count || 0) + 1,
+                }
+              : item
+          )
+        );
       }
-      return item;
-    });
 
-    const newHistoryRecord: OutfitHistoryRecord = {
-      id: `hist-${Date.now()}`,
-      user_id: profile.id || DEMO_USER_ID,
-      outfit_id: outfitId,
-      worn_date: todayDate,
-      occasion: occasion || targetOutfit?.occasion || 'Daily Wear',
-      rating: 5,
-      notes: notes || 'Worn today with confidence.',
-      outfit: targetOutfit,
-      created_at: nowIso,
-    };
+      const newHistoryRecord: OutfitHistoryRecord = {
+        id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        user_id: profile.id || DEMO_USER_ID,
+        outfit_id: outfitId,
+        worn_date: todayDate,
+        occasion: occasion || targetOutfit?.occasion || 'Daily Wear',
+        rating: 5,
+        notes: notes || 'Worn today with confidence.',
+        outfit: updatedTargetSnapshot,
+        created_at: nowIso,
+      };
 
-    const updatedHistory = [newHistoryRecord, ...outfitHistory];
+      setOutfitHistory((prev) => [newHistoryRecord, ...prev]);
+      trackEvent('outfit_worn', { outfitId });
+    },
+    [profile.id]
+  );
 
-    setOutfits(updatedOutfits);
-    setItems(updatedItems);
-    setOutfitHistory(updatedHistory);
-    persistState(updatedItems, updatedOutfits, updatedHistory, audits, profile, styleProfile);
-    trackEvent('outfit_worn', { outfitId });
-  };
-
-  const toggleFavoriteOutfit = async (outfitId: string): Promise<void> => {
-    const updatedOutfits = outfits.map((o) =>
-      o.id === outfitId ? { ...o, is_favorite: !o.is_favorite } : o
+  const toggleFavoriteOutfit = useCallback(async (outfitId: string): Promise<void> => {
+    setOutfits((prev) =>
+      prev.map((o) => (o.id === outfitId ? { ...o, is_favorite: !o.is_favorite } : o))
     );
-    setOutfits(updatedOutfits);
-    persistState(items, updatedOutfits, outfitHistory, audits, profile, styleProfile);
-  };
+  }, []);
 
-  const updateAuditStatus = async (
-    auditId: string,
-    action: 'kept' | 'reviewed_later' | 'marked_removal'
-  ): Promise<void> => {
-    const updatedAudits = audits.map((a) =>
-      a.id === auditId ? { ...a, action_taken: action, updated_at: new Date().toISOString() } : a
-    );
-    setAudits(updatedAudits);
-    persistState(items, outfits, outfitHistory, updatedAudits, profile, styleProfile);
-    trackEvent('audit_completed', { auditId, action });
-  };
+  const updateAuditStatus = useCallback(
+    async (auditId: string, action: 'kept' | 'reviewed_later' | 'marked_removal'): Promise<void> => {
+      setAudits((prev) =>
+        prev.map((a) =>
+          a.id === auditId ? { ...a, action_taken: action, updated_at: new Date().toISOString() } : a
+        )
+      );
+      trackEvent('audit_completed', { auditId, action });
+    },
+    []
+  );
 
-  const updateProfile = async (updates: Partial<Profile>): Promise<void> => {
-    const updatedProfile = { ...profile, ...updates, updated_at: new Date().toISOString() };
-    setProfile(updatedProfile);
-    persistState(items, outfits, outfitHistory, audits, updatedProfile, styleProfile);
-    trackEvent('profile_updated', { userId: updatedProfile.id });
-  };
+  const updateProfile = useCallback(
+    async (updates: Partial<Profile>): Promise<void> => {
+      setProfile((prev) => ({ ...prev, ...updates, updated_at: new Date().toISOString() }));
+      if (updates.full_name !== undefined || updates.phone_number !== undefined) {
+        updateUserMetadata({
+          ...(updates.full_name !== undefined ? { full_name: updates.full_name } : {}),
+          ...(updates.phone_number !== undefined ? { phone_number: updates.phone_number ?? undefined } : {}),
+        });
+      }
+      trackEvent('profile_updated', { userId: profile.id });
+    },
+    [profile.id, updateUserMetadata]
+  );
 
-  const updateStyleProfile = async (updates: Partial<StyleProfile>): Promise<void> => {
-    const updatedStyleProfile = { ...styleProfile, ...updates, updated_at: new Date().toISOString() };
-    setStyleProfile(updatedStyleProfile);
-    persistState(items, outfits, outfitHistory, audits, profile, updatedStyleProfile);
-    trackEvent('style_profile_updated', { userId: profile.id });
-  };
+  const updateStyleProfile = useCallback(
+    async (updates: Partial<StyleProfile>): Promise<void> => {
+      setRawStyleProfile((prev) => ({ ...prev, ...updates, updated_at: new Date().toISOString() }));
+      trackEvent('style_profile_updated', { userId: profile.id });
+    },
+    [profile.id]
+  );
 
-  const resetDemoData = () => {
+  const resetDemoData = useCallback(() => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem(`${STORAGE_KEY_PREFIX}items`);
       localStorage.removeItem(`${STORAGE_KEY_PREFIX}outfits`);
@@ -381,15 +474,20 @@ export function WardrobeProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem(`${STORAGE_KEY_PREFIX}profile`);
       localStorage.removeItem(`${STORAGE_KEY_PREFIX}styleProfile`);
       localStorage.removeItem(`${STORAGE_KEY_PREFIX}subscription`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}completedLessons`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}weeklyPlan`);
     }
     setItems(DEMO_WARDROBE_ITEMS);
     setOutfits(DEMO_OUTFITS);
     setOutfitHistory(DEMO_OUTFIT_HISTORY);
     setAudits(DEMO_AUDIT_ITEMS);
     setProfile(DEMO_PROFILE);
-    setStyleProfile(DEMO_STYLE_PROFILE);
+    setRawStyleProfile(DEMO_STYLE_PROFILE);
     setSubscription(DEMO_SUBSCRIPTION);
-  };
+    setCompletedLessonIds([]);
+    setWeeklyPlan({});
+    showToast('Wardrobe data reset to default studio collection.', 'info');
+  }, [showToast]);
 
   return (
     <WardrobeContext.Provider
@@ -400,6 +498,13 @@ export function WardrobeProvider({ children }: { children: React.ReactNode }) {
         audits,
         gaps,
         lessons,
+        completedLessonIds,
+        toggleLessonComplete,
+        weeklyPlan,
+        assignOutfitToDay,
+        autoFillWeeklyPlan,
+        clearWeeklyPlan,
+        activeRotationPct: wardrobeHealth.activeRotationPct,
         profile,
         styleProfile,
         subscription,

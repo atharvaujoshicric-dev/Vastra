@@ -7,21 +7,28 @@ import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/components/ui/toast';
 import {
   User,
   CreditCard,
   Lock,
   Sparkles,
   CheckCircle2,
+  RotateCcw,
 } from 'lucide-react';
+
+const PALETTE_OPTIONS = ['Black', 'White', 'Navy', 'Beige', 'Grey', 'Olive', 'Brown', 'Cream', 'Light Blue', 'Maroon'];
+const STYLE_OPTIONS = ['Smart Casual', 'Minimal', 'Casual', 'Streetwear', 'Old Money', 'Formal', 'Athleisure'];
 
 export default function SettingsPage() {
   const { user, logout, resetPassword } = useAuth();
+  const { showToast } = useToast();
   const {
     profile,
     styleProfile,
     updateProfile,
     updateStyleProfile,
+    resetDemoData,
   } = useWardrobe();
 
   const [activeSection, setActiveSection] = useState<'profile' | 'style' | 'subscription' | 'security'>(
@@ -29,46 +36,69 @@ export default function SettingsPage() {
   );
 
   // Profile Form State
-  const [fullName, setFullName] = useState(profile.full_name || 'Atharva Joshi');
+  const [fullName, setFullName] = useState(profile.full_name || user?.user_metadata?.full_name || '');
   const [phoneNumber, setPhoneNumber] = useState(
-    profile.phone_number || (user?.user_metadata?.phone_number as string) || '9552334444'
+    profile.phone_number || (user?.user_metadata?.phone_number as string) || ''
   );
   const [age, setAge] = useState(styleProfile.age || 27);
   const [heightCm, setHeightCm] = useState(styleProfile.height_cm || 173);
   const [build, setBuild] = useState(styleProfile.build || 'Average');
-  const [styleGoal, setStyleGoal] = useState(
-    styleProfile.style_goal ||
-      'Look more stylish, mature and well put together without buying unnecessary clothes.'
-  );
+  const [styleGoal, setStyleGoal] = useState(styleProfile.style_goal || '');
+  const [preferredColors, setPreferredColors] = useState<string[]>(styleProfile.preferred_colors || []);
+  const [preferredStyles, setPreferredStyles] = useState<string[]>(styleProfile.preferred_styles || []);
 
   useEffect(() => {
-    if (profile.full_name) setFullName(profile.full_name);
-    if (profile.phone_number) setPhoneNumber(profile.phone_number);
-  }, [profile.full_name, profile.phone_number]);
+    setFullName(profile.full_name || user?.user_metadata?.full_name || '');
+    setPhoneNumber(profile.phone_number || (user?.user_metadata?.phone_number as string) || '');
+  }, [profile.full_name, profile.phone_number, user?.user_metadata?.full_name, user?.user_metadata?.phone_number]);
 
   useEffect(() => {
     if (styleProfile.age) setAge(styleProfile.age);
     if (styleProfile.height_cm) setHeightCm(styleProfile.height_cm);
     if (styleProfile.build) setBuild(styleProfile.build);
     if (styleProfile.style_goal) setStyleGoal(styleProfile.style_goal);
-  }, [styleProfile]);
+    if (styleProfile.preferred_colors) setPreferredColors(styleProfile.preferred_colors);
+    if (styleProfile.preferred_styles) setPreferredStyles(styleProfile.preferred_styles);
+  }, [
+    styleProfile.age,
+    styleProfile.height_cm,
+    styleProfile.build,
+    styleProfile.style_goal,
+    styleProfile.preferred_colors,
+    styleProfile.preferred_styles,
+  ]);
 
   // Password State
   const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [styleSaveSuccess, setStyleSaveSuccess] = useState(false);
 
+  const toggleColor = (color: string) => {
+    setPreferredColors((prev) =>
+      prev.includes(color) ? prev.filter((c) => c !== color) : [...prev, color]
+    );
+  };
+
+  const toggleStyle = (style: string) => {
+    setPreferredStyles((prev) =>
+      prev.includes(style) ? prev.filter((s) => s !== style) : [...prev, style]
+    );
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updateProfile({ full_name: fullName, phone_number: phoneNumber });
+    await updateProfile({ full_name: fullName.trim(), phone_number: phoneNumber.trim() });
     await updateStyleProfile({
       age: Number(age),
       height_cm: Number(heightCm),
     });
     setSaveSuccess(true);
+    showToast('Profile saved.', 'success');
     setTimeout(() => setSaveSuccess(false), 2500);
   };
 
@@ -76,16 +106,24 @@ export default function SettingsPage() {
     e.preventDefault();
     await updateStyleProfile({
       build,
-      style_goal: styleGoal,
+      style_goal: styleGoal.trim(),
+      preferred_colors: preferredColors,
+      preferred_styles: preferredStyles,
     });
     setStyleSaveSuccess(true);
+    showToast('Style preferences updated.', 'success');
     setTimeout(() => setStyleSaveSuccess(false), 2500);
   };
 
   const handlePasswordUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPasswordError('');
     if (newPassword.length < 6) {
       setPasswordError('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError('Passwords do not match.');
       return;
     }
     const res = await resetPassword(newPassword);
@@ -94,7 +132,8 @@ export default function SettingsPage() {
     } else {
       setPasswordSuccess(true);
       setNewPassword('');
-      setPasswordError('');
+      setConfirmNewPassword('');
+      showToast('Password updated.', 'success');
       setTimeout(() => setPasswordSuccess(false), 3000);
     }
   };
@@ -269,17 +308,51 @@ export default function SettingsPage() {
 
                   <div>
                     <label className="font-semibold text-stone-700 block mb-1.5">
+                      Preferred Styles
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {STYLE_OPTIONS.map((st) => {
+                        const selected = preferredStyles.includes(st);
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => toggleStyle(st)}
+                            className={`px-3 py-1.5 rounded-full font-semibold border transition-colors cursor-pointer ${
+                              selected
+                                ? 'bg-neutral-950 text-white border-neutral-950'
+                                : 'bg-stone-100 text-stone-700 border-stone-200 hover:border-stone-400'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-stone-700 block mb-1.5">
                       Preferred Color Palette
                     </label>
                     <div className="flex flex-wrap gap-2">
-                      {styleProfile.preferred_colors.map((c) => (
-                        <span
-                          key={c}
-                          className="px-3 py-1 bg-stone-100 text-stone-800 rounded-full font-semibold border border-stone-200"
-                        >
-                          {c}
-                        </span>
-                      ))}
+                      {PALETTE_OPTIONS.map((c) => {
+                        const selected = preferredColors.includes(c);
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => toggleColor(c)}
+                            className={`px-3 py-1.5 rounded-full font-semibold border transition-colors cursor-pointer ${
+                              selected
+                                ? 'bg-neutral-950 text-white border-neutral-950'
+                                : 'bg-stone-100 text-stone-700 border-stone-200 hover:border-stone-400'
+                            }`}
+                          >
+                            {c}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -351,13 +424,26 @@ export default function SettingsPage() {
                 <form onSubmit={handlePasswordUpdate} className="space-y-4 text-xs">
                   <div>
                     <label className="font-semibold text-stone-700 block mb-1.5">
-                      Change Password
+                      New Password
                     </label>
                     <Input
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Enter at least 6 characters"
+                      className="text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-stone-700 block mb-1.5">
+                      Confirm New Password
+                    </label>
+                    <Input
+                      type="password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="Repeat new password"
                       className="text-xs"
                     />
                   </div>
@@ -377,6 +463,37 @@ export default function SettingsPage() {
                     Update Password
                   </Button>
                 </form>
+
+                <div className="pt-5 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-bold text-neutral-900 block">Reset Studio Data</span>
+                    <span className="text-[11px] text-stone-400">
+                      Restore the default 35-piece wardrobe, outfits, and audit records
+                    </span>
+                  </div>
+                  {confirmReset ? (
+                    <div className="flex items-center gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setConfirmReset(false)}>
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          resetDemoData();
+                          setConfirmReset(false);
+                        }}
+                      >
+                        Confirm Reset
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button variant="outline" size="sm" onClick={() => setConfirmReset(true)} className="gap-1.5">
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Reset Data</span>
+                    </Button>
+                  )}
+                </div>
 
                 <div className="pt-5 border-t border-stone-100 flex items-center justify-between">
                   <div>

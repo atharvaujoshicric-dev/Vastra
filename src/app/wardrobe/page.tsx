@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useWardrobe } from '@/lib/wardrobe/wardrobeContext';
@@ -16,6 +16,8 @@ import {
   X,
   Shirt,
   ArrowUpDown,
+  LayoutGrid,
+  BookOpen,
 } from 'lucide-react';
 
 const CATEGORIES: { label: string; value: string }[] = [
@@ -39,10 +41,13 @@ function WardrobeContent() {
   const [selectedFit, setSelectedFit] = useState('all');
   const [selectedCondition, setSelectedCondition] = useState('all');
   const [sortBy, setSortBy] = useState<'recent' | 'wear_count' | 'least_worn' | 'versatility'>('recent');
+  const [viewMode, setViewMode] = useState<'lookbook' | 'grid'>('lookbook');
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   // Modals
   const [selectedItem, setSelectedItem] = useState<WardrobeItem | null>(null);
+
+  const handledActionRef = useRef(false);
 
   // Sync with searchParams (e.g. ?category=bottoms or ?action=add)
   useEffect(() => {
@@ -55,7 +60,8 @@ function WardrobeContent() {
     }
 
     const actionParam = searchParams.get('action');
-    if (actionParam === 'add') {
+    if (actionParam === 'add' && !handledActionRef.current) {
+      handledActionRef.current = true;
       openAddModal();
     }
   }, [searchParams, openAddModal]);
@@ -235,6 +241,36 @@ function WardrobeContent() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* View Mode Switcher (Lookbook Plates vs Compact Grid) */}
+          <div className="flex items-center bg-[#f3efe7] border border-[#dfd8cc] rounded-xl p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('lookbook')}
+              className={`h-8 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                viewMode === 'lookbook'
+                  ? 'bg-neutral-950 text-[#d6b87c] shadow-xs'
+                  : 'text-stone-600 hover:text-neutral-950'
+              }`}
+              title="Lookbook Plates"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Lookbook</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`h-8 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-neutral-950 text-white shadow-xs'
+                  : 'text-stone-600 hover:text-neutral-950'
+              }`}
+              title="Compact Grid"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Grid</span>
+            </button>
+          </div>
+
           {/* Sort Dropdown */}
           <div className="flex items-center gap-1.5 bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs text-stone-700">
             <ArrowUpDown className="w-3.5 h-3.5 text-stone-400" />
@@ -344,13 +380,21 @@ function WardrobeContent() {
         </div>
       )}
 
-      {/* Clothing Items Grid (Desktop: 4-5 columns, Mobile: 2 columns) */}
+      {/* Clothing Items Grid / Lookbook Plates */}
       {filteredItems.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
-          {filteredItems.map((item) => (
+        <div
+          className={
+            viewMode === 'lookbook'
+              ? 'grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5'
+              : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4'
+          }
+        >
+          {filteredItems.map((item, idx) => (
             <WardrobeItemCard
               key={item.id}
               item={item}
+              viewMode={viewMode}
+              plateNumber={idx + 1}
               onClick={() => setSelectedItem(item)}
             />
           ))}
